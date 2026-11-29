@@ -115,14 +115,7 @@ export default function AdminCalendarPage() {
       <div className={`cal-layout${isBoss ? ' side-hist' : ''}`}>
       <aside className="cal-side">
         {isBoss && (
-          <div role="group" aria-label={t('cal.filter')} className="cal-chips">
-            <Chip active={!staffFilter} onClick={() => setStaffFilter('')}>{t('cal.all')}</Chip>
-            {me.staff.map(s => (
-              <Chip key={s.id} active={staffFilter === String(s.id)} color={colorOf(s.id)} onClick={() => setStaffFilter(String(s.id))}>
-                {s.name}
-              </Chip>
-            ))}
-          </div>
+          <StaffSelect staff={me.staff} value={staffFilter} onChange={setStaffFilter} colorOf={colorOf} t={t} />
         )}
         <label className="cal-toggle">
           <input type="checkbox" checked={showCancelled} onChange={e => setShowCancelled(e.target.checked)} />
@@ -179,20 +172,53 @@ export default function AdminCalendarPage() {
   );
 }
 
-function Chip({ active, color, onClick, children }) {
+// Collapsible single-choice stylist picker: the trigger shows the current
+// choice; the list slides open below it and closes again after a pick.
+function StaffSelect({ staff, value, onChange, colorOf, t }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const current = staff.find(s => String(s.id) === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => { if (!rootRef.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+
+  const pick = (v) => { onChange(v); setOpen(false); };
+  const opts = [{ v: '', label: t('cal.all'), color: null }, ...staff.map(s => ({ v: String(s.id), label: s.name, color: colorOf(s.id) }))];
+
   return (
-    <button
-      onClick={onClick}
-      aria-pressed={active}
-      className={`cal-chip${color ? ' cal-chip-filled' : ''}`}
-      data-active={active}
-      style={color ? { background: color, borderColor: color, color: readableOn(color) } : undefined}
-    >
-      {children}
-      {active && color && <span aria-hidden="true" style={{ marginLeft: 'auto', fontWeight: 700 }}>✓</span>}
-    </button>
+    <div ref={rootRef} className="cal-select" data-open={open}>
+      <span className="cal-select-label">{t('cal.filter')}</span>
+      <button type="button" className="cal-select-trigger" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <span className="cal-dot" style={{ background: current ? colorOf(current.id) : 'transparent', borderColor: current ? colorOf(current.id) : 'rgba(255,255,255,0.4)' }} />
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current ? current.name : t('cal.all')}</span>
+        <span className="cal-chevron" aria-hidden="true">▾</span>
+      </button>
+      <div className="cal-select-panel" inert={!open}>
+        <ul role="listbox" aria-label={t('cal.filter')} className="cal-select-list">
+          {opts.map(o => {
+            const sel = o.v === value;
+            return (
+              <li key={o.v || 'all'} role="option" aria-selected={sel}>
+                <button type="button" className="cal-select-opt" data-selected={sel} onClick={() => pick(o.v)}>
+                  <span className="cal-dot" style={{ background: o.color || 'transparent', borderColor: o.color || 'rgba(255,255,255,0.4)' }} />
+                  <span>{o.label}</span>
+                  {sel && <span aria-hidden="true" style={{ marginLeft: 'auto', color: 'var(--ghg-copper)', fontWeight: 700 }}>✓</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
   );
 }
+
 
 function renderEvent(arg, isBoss, nameOf, t, lang) {
   const { appt, staffId } = arg.event.extendedProps;
@@ -508,7 +534,6 @@ const calendarCss = `
   .cal-evt-name { font-size: 14.5px; font-weight: 700; white-space: normal; overflow-wrap: break-word; }
   .cal-evt-status { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
   .cal-evt-sub { font-size: 12.5px; font-weight: 600; opacity: 0.9; white-space: normal; overflow-wrap: break-word; }
-  .cal-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: var(--ghg-paper); font-size: 14px; font-weight: 600; cursor: pointer; transition: background 150ms var(--e-brand), border-color 150ms var(--e-brand); }
   .cal-layout { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 20px; align-items: start; }
   /* Left column stays put while the calendar scrolls. top = header + main padding,
      i.e. exactly where it already sits, so it never shifts when scrolling starts. */
@@ -517,22 +542,31 @@ const calendarCss = `
   /* Boss: customer history sits in the left column under the filters. */
   .cal-layout.side-hist { grid-template-columns: 280px minmax(0, 1fr); }
   .cal-side .hist { position: static; max-height: none; }
-  .cal-chips { display: grid; gap: 6px; }
-  .cal-chips .cal-chip { width: 100%; justify-content: flex-start; min-height: 35px; padding: 0 11px; font-size: 11.5px; gap: 6px; }
+  .cal-select { display: grid; gap: 6px; }
+  .cal-select-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-3); }
+  .cal-select-trigger, .cal-select-opt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--ghg-paper); cursor: pointer; text-align: left; }
+  .cal-select-trigger { border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.03); transition: border-color 150ms var(--e-brand); }
+  .cal-select[data-open="true"] .cal-select-trigger { border-color: var(--ghg-copper); }
+  .cal-chevron { margin-left: auto; font-size: 12px; color: var(--fg-2); transition: transform 200ms var(--e-brand); }
+  .cal-select[data-open="true"] .cal-chevron { transform: rotate(180deg); }
+  .cal-dot { flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid; }
+  .cal-select-panel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms var(--e-brand), opacity 180ms var(--e-brand); }
+  .cal-select[data-open="true"] .cal-select-panel { grid-template-rows: 1fr; opacity: 1; }
+  .cal-select-list { overflow: hidden; min-height: 0; list-style: none; margin: 0; padding: 0; border-radius: 10px; }
+  .cal-select[data-open="true"] .cal-select-list { border: 1px solid rgba(255,255,255,0.12); padding: 4px; }
+  .cal-select-opt { border: 0; background: transparent; min-height: 38px; }
+  .cal-select-opt[data-selected="true"] { background: rgba(255,255,255,0.06); }
+  @media (hover: hover) and (pointer: fine) { .cal-select-opt:hover { background: rgba(255,255,255,0.08); } .cal-select-trigger:hover { border-color: rgba(255,255,255,0.4); } }
+  .cal-select-trigger:focus-visible, .cal-select-opt:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .cal-select-panel, .cal-chevron { transition: none; } }
   .cal-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; color: var(--ghg-paper); cursor: pointer; min-height: 35px; }
   .cal-toggle input { width: 14px; height: 14px; accent-color: var(--ghg-copper); }
   @media (max-width: 760px) {
     .cal-layout { grid-template-columns: 1fr; gap: 16px; }
     .cal-layout.side-hist { grid-template-columns: 1fr; }
     .cal-side { position: static; max-height: none; overflow: visible; }
-    .cal-chips { display: flex; flex-wrap: wrap; }
-    .cal-chips .cal-chip { width: auto; }
   }
-  .cal-chip[data-active="true"] { background: rgba(255,90,31,0.16); border-color: var(--ghg-copper); }
-  .cal-chip-filled { font-weight: 700; }
-  .cal-chip-filled[data-active="true"] { box-shadow: 0 0 0 2px var(--ghg-ink), 0 0 0 4px var(--ghg-paper); }
-  @media (hover: hover) and (pointer: fine) { .cal-chip-filled:hover { filter: brightness(1.08); } }
-  .cal-chip:focus-visible, .cal-act:focus-visible, .cal-save:focus-visible, .cal-x:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
+  .cal-act:focus-visible, .cal-save:focus-visible, .cal-x:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
   .cal-loading { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-start; justify-content: center; padding-top: 4rem; background: rgba(2,2,2,0.4); color: var(--fg-2); font-size: 13px; gap: 10px; pointer-events: none; }
   .cal-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.25); border-top-color: var(--ghg-copper); border-radius: 50%; animation: cal-spin 0.7s linear infinite; }
   @keyframes cal-spin { to { transform: rotate(360deg); } }
