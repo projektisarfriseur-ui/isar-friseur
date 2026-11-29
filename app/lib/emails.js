@@ -93,6 +93,34 @@ export async function sendReminder1h(b) {
   await send({ to: b.email, subject: isDe ? 'In einer Stunde | Isar Friseur' : 'In one hour | Isar Friseur', html: wrap(inner) });
 }
 
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Salon-side cancellation from the admin panel: names who cancelled and
+// carries their note to the customer. `b` uses the fmtSummary shape plus
+// cancelled_by (staff display name or null = salon) and note.
+export async function sendCancelledBySalon(b) {
+  if (!b.email) return { skipped: true };
+  const isDe = b.lang !== 'en';
+  const who = b.cancelled_by ? esc(b.cancelled_by) : null;
+  const note = esc(b.note).replace(/\n/g, '<br>');
+  const noteBlock = note
+    ? `<p style="margin:0 0 6px;color:rgba(255,255,255,0.6);font-size:13px;">${isDe ? `Nachricht von ${who || 'Isar Friseur'}:` : `Message from ${who || 'Isar Friseur'}:`}</p>
+       <p style="background:rgba(184,89,51,0.12);padding:14px;border-left:3px solid #b85933;margin:0 0 18px;">${note}</p>`
+    : '';
+  const inner = isDe
+    ? `<p>Hallo ${esc(b.first_name)},</p>
+       <p>leider müssen wir dir mitteilen: dein Termin wurde ${who ? `von <strong>${who}</strong>` : 'vom Salon'} storniert.</p>
+       ${fmtSummary(b, 'de')}${noteBlock}
+       <p>Wir entschuldigen uns für die Unannehmlichkeiten. Einen neuen Termin kannst du jederzeit hier buchen: <a href="${SITE}/booking" style="color:#b85933;">${SITE}/booking</a></p>
+       <p>Fragen? Antworte einfach auf diese E-Mail oder ruf uns an.</p>`
+    : `<p>Hi ${esc(b.first_name)},</p>
+       <p>we're sorry to let you know that your appointment was cancelled ${who ? `by <strong>${who}</strong>` : 'by the salon'}.</p>
+       ${fmtSummary(b, 'en')}${noteBlock}
+       <p>We apologise for the inconvenience. You can book a new appointment anytime: <a href="${SITE}/booking" style="color:#b85933;">${SITE}/booking</a></p>
+       <p>Questions? Just reply to this email or give us a call.</p>`;
+  return send({ to: b.email, subject: isDe ? 'Dein Termin wurde storniert | Isar Friseur' : 'Your appointment was cancelled | Isar Friseur', html: wrap(inner) });
+}
+
 export async function sendCancelled(b) {
   if (!b.email) return;
   const isDe = b.lang === 'de';

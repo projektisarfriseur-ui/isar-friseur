@@ -27,7 +27,7 @@ const STAFF_COLORS = ['#c98a68', '#8fa3bf', '#9bb08f', '#d4b98c', '#b39bbf', '#8
 
 const NEXT_ACTIONS = {
   pending_approval: [['confirmed', 'act.confirm', true]],
-  confirmed: [['arrived', 'act.arrived'], ['no_show', 'act.no_show'], ['cancelled', 'act.cancel', true]],
+  confirmed: [['arrived', 'act.arrived'], ['no_show', 'act.no_show'], ['cancelled', 'act.cancel']],
   arrived: [['completed', 'act.completed'], ['cancelled', 'act.cancel', true]],
   completed: [['arrived', 'act.fixArrived', true]],
   no_show: [['confirmed', 'act.fixConfirmed', true]],
@@ -187,6 +187,7 @@ export default function AdminCalendarPage() {
           id={selectedId}
           me={view}
           nameOf={nameOf}
+          actorName={me.user.staffId ? nameOf(me.user.staffId) : null}
           onClose={() => setSelectedId(null)}
           onChanged={() => { refetch(); setHistKey(k => k + 1); }}
         />
@@ -302,9 +303,10 @@ function renderEvent(arg, isBoss, nameOf, t, lang) {
   );
 }
 
-function AppointmentModal({ id, me, nameOf, onClose, onChanged }) {
+function AppointmentModal({ id, me, nameOf, actorName, onClose, onChanged }) {
   const [appt, setAppt] = useState(null);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null);   // status awaiting a reason
   const [reason, setReason] = useState('');
@@ -329,10 +331,11 @@ function AppointmentModal({ id, me, nameOf, onClose, onChanged }) {
   }, [onClose]);
 
   async function setStatus(status) {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setInfo('');
+    const notifyNow = status === 'cancelled' && notify && Boolean(appt.email);
     const r = await fetch(`/api/staff/appointments/${id}`, {
       method: 'PATCH', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ status, version: appt.version, reason: reason || undefined, notifyCustomer: notify }),
+      body: JSON.stringify({ status, version: appt.version, reason: reason || undefined, notifyCustomer: notifyNow }),
     });
     setBusy(false);
     const j = await r.json().catch(() => ({}));
@@ -343,6 +346,10 @@ function AppointmentModal({ id, me, nameOf, onClose, onChanged }) {
       return;
     }
     setPending(null); setReason('');
+    if (notifyNow) {
+      if (j.emailSent) setInfo(t('cancel.sent', { email: appt.email }));
+      else setError(t('cancel.mailFailed'));
+    }
     await load();
     onChanged();
   }
@@ -422,15 +429,39 @@ function AppointmentModal({ id, me, nameOf, onClose, onChanged }) {
                       );
                     })}
                   </div>
-                  {pending && (
+                  {pending === 'cancelled' && (
+                    <div className="cal-cancel">
+                      <label htmlFor="cancel-note" className="cal-label" style={{ margin: 0 }}>{t('cancel.noteLabel')}</label>
+                      <textarea id="cancel-note" value={reason} onChange={e => setReason(e.target.value)} maxLength={500} rows={3}
+                        className="cal-textarea" placeholder={t('cancel.notePlaceholder')} autoFocus />
+                      {appt.email ? (
+                        <>
+                          <label style={{ display: 'flex', gap: 8, fontSize: 13, color: 'var(--fg-2)', alignItems: 'center' }}>
+                            <input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} /> {t('cancel.notify', { email: appt.email })}
+                          </label>
+                          {notify && (
+                            <div className="cal-cancel-preview">
+                              <div style={{ fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--fg-3)', marginBottom: 6 }}>{t('cancel.preview')}</div>
+                              <div>{actorName ? t('cancel.previewBy', { name: actorName }) : t('cancel.previewSalon')}</div>
+                              {reason.trim() && <div style={{ marginTop: 6, color: 'var(--fg-2)', whiteSpace: 'pre-wrap' }}>„{reason.trim()}“</div>}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <p style={{ fontSize: 13, color: 'var(--fg-3)', margin: 0 }}>{t('cancel.noEmail')}</p>
+                      )}
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <button className="cal-act" onClick={() => { setPending(null); setReason(''); }}>{t('common.cancel')}</button>
+                        <button className="cal-delete" disabled={busy || !reason.trim()} onClick={() => setStatus('cancelled')}>
+                          {busy ? '…' : t(notify && appt.email ? 'cancel.submitSend' : 'cancel.submit')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {pending && pending !== 'cancelled' && (
                     <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
                       <label htmlFor="reason" className="cal-label" style={{ margin: 0 }}>{t('appt.reason')}</label>
                       <input id="reason" value={reason} onChange={e => setReason(e.target.value)} maxLength={300} className="cal-textarea" />
-                      {pending === 'cancelled' && appt.email && (
-                        <label style={{ display: 'flex', gap: 8, fontSize: 13, color: 'var(--fg-2)', alignItems: 'center' }}>
-                          <input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} /> {t('appt.notify')}
-                        </label>
-                      )}
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button className="cal-act" onClick={() => { setPending(null); setReason(''); }}>{t('common.cancel')}</button>
                         <button className="cal-save" data-dirty={Boolean(reason.trim())} disabled={busy || !reason.trim()} onClick={() => setStatus(pending)}>{t('common.confirm')}</button>
@@ -488,6 +519,7 @@ function AppointmentModal({ id, me, nameOf, onClose, onChanged }) {
               )}
             </>
           )}
+          {info && <div role="status" style={{ color: '#9bb08f', fontSize: 13, marginTop: 12 }}>{info}</div>}
           <div role="alert" aria-live="assertive" style={{ color: '#ff8c66', fontSize: 13, marginTop: 12 }}>{error}</div>
         </div>
       </div>
@@ -615,6 +647,9 @@ const calendarCss = `
   .cal-delete { background: #d93a1a; color: #fff; border: 0; min-height: 44px; padding: 0 16px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 7px; cursor: pointer; }
   .cal-delete:disabled, .cal-act:disabled { opacity: 0.5; cursor: default; }
   .cal-delete:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
+  .cal-cancel { margin-top: 12px; display: grid; gap: 10px; padding: 14px; border: 1px solid rgba(255,140,102,0.35); border-radius: 10px; background: rgba(255,140,102,0.05); }
+  .cal-cancel-preview { font-size: 13px; padding: 10px 12px; border-left: 3px solid var(--ghg-copper); background: rgba(255,255,255,0.03); }
+  .cal-delete:disabled { opacity: 0.45; cursor: not-allowed; }
   .cal-textarea { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; color: var(--ghg-paper); font-family: var(--font-body); font-size: 14px; resize: vertical; }
   .cal-textarea:focus { border-color: var(--ghg-copper); outline: none; }
   .cal-save { background: rgba(255,255,255,0.08); color: var(--fg-2); border: 0; min-height: 44px; padding: 0 16px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 7px; cursor: pointer; }
