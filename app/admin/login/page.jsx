@@ -19,8 +19,8 @@ export default function LoginPage() {
       body: JSON.stringify({ email, password: pw }),
     });
     setBusy(false);
-    if (r.ok) { router.replace('/admin'); router.refresh(); return; }
     const j = await r.json().catch(() => ({}));
+    if (r.ok) { router.replace(j.mustChangePassword ? '/admin/password?first=1' : '/admin'); router.refresh(); return; }
     setErr(t(j.error === 'not_staff' ? 'login.err.not_staff'
       : j.error === 'rate_limited' ? 'login.err.rate_limited' : 'login.err.invalid'));
   }

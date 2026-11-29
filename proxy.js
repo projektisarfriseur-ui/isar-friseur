@@ -31,6 +31,13 @@ export async function proxy(req) {
     url.search = '';
     return NextResponse.redirect(url);
   }
+  // Temporary password: nothing but the password page until a personal one is set.
+  if (user?.app_metadata?.must_change_password === true && !PUBLIC_ADMIN.has(pathname)) {
+    const url = req.nextUrl.clone();
+    url.pathname = '/admin/password';
+    url.search = '?first=1';
+    return NextResponse.redirect(url);
+  }
   return res;
 }
 
