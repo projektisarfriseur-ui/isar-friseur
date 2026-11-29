@@ -4,8 +4,8 @@
 //       Creates/finds the salon owner's account, grants the owner role and prints a
 //       one-time link where the owner sets their own password.
 //
-//   node --env-file=.env.local scripts/staff-accounts.mjs temp <email> --password <temp> [--staff <slug>]
-//       Hairdresser account with a temporary password; first login forces a new one.
+//   node --env-file=.env.local scripts/staff-accounts.mjs temp <email> --password <temp> [--staff <slug>] [--role hairdresser|admin|owner]
+//       Account (default role hairdresser) with a temporary password; the admin header nags until it is changed.
 //
 //   node --env-file=.env.local scripts/staff-accounts.mjs test-setup
 //   node --env-file=.env.local scripts/staff-accounts.mjs test-cleanup
@@ -71,6 +71,8 @@ try {
     const password = flag('--password');
     if (!email || !email.includes('@') || !password) throw new Error('usage: temp <email> --password <temp> [--staff slug]');
     const staffSlug = flag('--staff');
+    const role = flag('--role') || 'hairdresser';
+    if (!['hairdresser', 'admin', 'owner'].includes(role)) throw new Error('--role must be hairdresser | admin | owner');
     const app_metadata = { must_change_password: true };
     let user = await findUserByEmail(email);
     if (user) {
@@ -82,8 +84,8 @@ try {
       user = data.user;
     }
     if (staffSlug) await db.query(`update booking.staff set user_id = null where user_id = $1 and slug <> $2`, [user.id, staffSlug]);
-    await grant(db, user.id, 'hairdresser', staffSlug);
-    console.log(`${email}: hairdresser${staffSlug ? ` -> ${staffSlug}` : ' (no staff profile)'}, temporary password set.`);
+    await grant(db, user.id, role, staffSlug);
+    console.log(`${email}: ${role}${staffSlug ? ` -> ${staffSlug}` : ' (no staff profile)'}, temporary password set.`);
   } else if (cmd === 'test-setup') {
     const plan = [
       { key: 'owner', email: 'chef@isar-friseur.test', role: 'owner' },
