@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAdminT, LangToggle } from '../i18n';
 
@@ -10,7 +10,13 @@ export default function SetPasswordPage() {
 function SetPasswordForm() {
   // ?first=1: signed in with a temporary password — the change may be postponed
   // (the admin header keeps reminding until it's done).
-  const first = useSearchParams().get('first') === '1';
+  const firstParam = useSearchParams().get('first') === '1';
+  const [flagged, setFlagged] = useState(false);
+  useEffect(() => {
+    fetch('/api/staff/me').then(r => (r.ok ? r.json() : null))
+      .then(j => { if (j?.user?.mustChangePassword) setFlagged(true); }).catch(() => {});
+  }, []);
+  const first = firstParam || flagged;
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
