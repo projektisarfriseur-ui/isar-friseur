@@ -20,6 +20,10 @@ const DICT = {
     'shell.boss': 'Chef',
     'shell.logout': 'Abmelden',
     'shell.nav': 'Teambereich',
+    'shell.tempPw': 'Du nutzt noch ein vorläufiges Passwort. Bitte lege dein eigenes fest.',
+    'shell.tempPwCta': 'Jetzt ändern',
+    'pw.later': 'Später ändern',
+    'pw.introFirst': 'Du hast dich mit einem vorläufigen Passwort angemeldet. Lege jetzt dein eigenes fest oder ändere es später.',
 
     'login.forgot': 'Passwort vergessen? Bitte den Salonchef um einen neuen Zugangslink.',
     'login.submit': 'ANMELDEN',
@@ -181,6 +185,10 @@ const DICT = {
     'shell.boss': 'Owner',
     'shell.logout': 'Log out',
     'shell.nav': 'Team area',
+    'shell.tempPw': 'You are still using a temporary password. Please set your own.',
+    'shell.tempPwCta': 'Change now',
+    'pw.later': 'Change later',
+    'pw.introFirst': 'You logged in with a temporary password. Set your own now, or change it later.',
 
     'login.forgot': 'Forgot your password? Ask the salon owner for a new access link.',
     'login.submit': 'LOG IN',
