@@ -68,6 +68,7 @@ export default function TeamPage() {
               </div>
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <a className="btn-ghost" href={`/admin?as=${s.id}`} style={{ display: 'inline-flex', alignItems: 'center' }}>{t('team.viewAs')}</a>
                 {s.access !== 'active' && (
                   <>
                     <label className="sr-only" htmlFor={`email-${s.id}`}>{t('team.emailFor', { name: s.name })}</label>

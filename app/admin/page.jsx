@@ -49,6 +49,16 @@ export default function AdminCalendarPage() {
   const [loading, setLoading] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const [histKey, setHistKey] = useState(0);
+  // ?as=<staffId>: boss previews the panel exactly as that employee sees it.
+  // Display only — the boss stays signed in as themselves (no password, no
+  // session switch); the server still applies the boss's own permissions.
+  const [asId, setAsId] = useState(null);
+  useEffect(() => { setAsId(new URLSearchParams(window.location.search).get('as')); }, []);
+  const viewAs = me?.user?.isAdmin && asId ? me.staff.find(s => String(s.id) === asId) || null : null;
+  const view = useMemo(() => (viewAs
+    ? { ...me, user: { ...me.user, isAdmin: false, isOwner: false, name: viewAs.name, staffId: viewAs.id }, staff: [viewAs] }
+    : me), [me, viewAs]);
+  const effectiveFilter = viewAs ? String(viewAs.id) : staffFilter;
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 760px)');
@@ -67,7 +77,7 @@ export default function AdminCalendarPage() {
     setLoading(true);
     try {
       const q = new URLSearchParams({ from: info.start.toISOString(), to: info.end.toISOString() });
-      if (staffFilter) q.set('staffId', staffFilter);
+      if (effectiveFilter) q.set('staffId', effectiveFilter);
       if (showCancelled) q.set('cancelled', '1');
       const r = await fetch(`/api/staff/appointments?${q}`);
       if (r.status === 401) { window.location.href = '/admin/login'; return; }
@@ -75,7 +85,7 @@ export default function AdminCalendarPage() {
       success(appointments.map(a => {
         const staffId = a.items[0]?.staff_id;
         const meta = STATUS[a.status] || STATUS.confirmed;
-        const accent = me?.user?.isAdmin ? colorOf(staffId) : meta.color;
+        const accent = view?.user?.isAdmin ? colorOf(staffId) : meta.color;
         const dim = a.status === 'cancelled' || a.status === 'no_show';
         return {
           id: a.id,
@@ -94,7 +104,7 @@ export default function AdminCalendarPage() {
     } finally {
       setLoading(false);
     }
-  }, [staffFilter, showCancelled, colorOf, me]);
+  }, [effectiveFilter, showCancelled, colorOf, view]);
 
   const refetch = useCallback(() => calRef.current?.getApi().refetchEvents(), []);
 
@@ -104,18 +114,31 @@ export default function AdminCalendarPage() {
     return () => clearInterval(iv);
   }, [refetch]);
 
-  useEffect(() => { refetch(); }, [staffFilter, showCancelled, refetch]);
+  useEffect(() => { refetch(); }, [effectiveFilter, showCancelled, refetch]);
+
+  const openViewAs = (id) => {
+    const u = new URL(window.location.href);
+    if (id) u.searchParams.set('as', String(id)); else u.searchParams.delete('as');
+    window.history.replaceState(null, '', u);
+    setAsId(id ? String(id) : null);
+  };
 
   if (!me) return <AdminShell me={null}><p style={{ color: 'var(--fg-2)' }}>{t('common.loading')}</p></AdminShell>;
 
-  const isBoss = me.user.isAdmin;
+  const isBoss = view.user.isAdmin;
+  const picked = isBoss && staffFilter ? me.staff.find(s => String(s.id) === staffFilter) : null;
   return (
-    <AdminShell me={me} wide>
+    <AdminShell me={me} wide viewAs={viewAs} onExitViewAs={() => openViewAs(null)}>
       <style>{calendarCss}</style>
       <div className={`cal-layout${isBoss ? ' side-hist' : ''}`}>
       <aside className="cal-side">
         {isBoss && (
           <StaffSelect staff={me.staff} value={staffFilter} onChange={setStaffFilter} colorOf={colorOf} t={t} />
+        )}
+        {picked && (
+          <button type="button" className="cal-viewas" onClick={() => openViewAs(picked.id)}>
+            {t('cal.viewAs', { name: picked.name })} →
+          </button>
         )}
         <label className="cal-toggle">
           <input type="checkbox" checked={showCancelled} onChange={e => setShowCancelled(e.target.checked)} />
@@ -162,7 +185,7 @@ export default function AdminCalendarPage() {
       {selectedId && (
         <AppointmentModal
           id={selectedId}
-          me={me}
+          me={view}
           nameOf={nameOf}
           onClose={() => setSelectedId(null)}
           onChanged={() => { refetch(); setHistKey(k => k + 1); }}
@@ -542,6 +565,9 @@ const calendarCss = `
   /* Boss: customer history sits in the left column under the filters. */
   .cal-layout.side-hist { grid-template-columns: 280px minmax(0, 1fr); }
   .cal-side .hist { position: static; max-height: none; }
+  .cal-viewas { justify-self: start; background: transparent; border: 0; padding: 4px 0; min-height: 32px; color: var(--ghg-copper); font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; }
+  @media (hover: hover) and (pointer: fine) { .cal-viewas:hover { text-decoration: underline; } }
+  .cal-viewas:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
   .cal-select { display: grid; gap: 6px; }
   .cal-select-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-3); }
   .cal-select-trigger, .cal-select-opt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--ghg-paper); cursor: pointer; text-align: left; }

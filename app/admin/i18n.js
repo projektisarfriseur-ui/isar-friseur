@@ -22,6 +22,10 @@ const DICT = {
     'shell.nav': 'Teambereich',
     'shell.tempPw': 'Du nutzt noch ein vorläufiges Passwort. Bitte lege dein eigenes fest.',
     'shell.tempPwCta': 'Jetzt ändern',
+    'shell.viewAs': 'Ansicht wie {name} – so sieht {name} den Teambereich.',
+    'shell.viewAsExit': 'Zurück zur Chef-Ansicht',
+    'cal.viewAs': 'Ansicht als {name} öffnen',
+    'team.viewAs': 'Ansicht öffnen',
     'pw.later': 'Später ändern',
     'pw.introFirst': 'Du hast dich mit einem vorläufigen Passwort angemeldet. Lege jetzt dein eigenes fest oder ändere es später.',
 
@@ -187,6 +191,10 @@ const DICT = {
     'shell.nav': 'Team area',
     'shell.tempPw': 'You are still using a temporary password. Please set your own.',
     'shell.tempPwCta': 'Change now',
+    'shell.viewAs': 'Viewing as {name} – this is what {name} sees in the team area.',
+    'shell.viewAsExit': 'Back to owner view',
+    'cal.viewAs': 'Open view as {name}',
+    'team.viewAs': 'Open view',
     'pw.later': 'Change later',
     'pw.introFirst': 'You logged in with a temporary password. Set your own now, or change it later.',
 
