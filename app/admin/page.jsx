@@ -22,7 +22,8 @@ const STATUS = {
 };
 
 // One accent per stylist so the boss can tell calendars apart at a glance.
-const STAFF_COLORS = ['#ff5a1f', '#6aa6ff', '#7bd178', '#f7b955', '#c084fc', '#4fd1c5', '#f472b6', '#a3e635'];
+// Muted, earthy tones that sit with the dark ink + copper admin palette.
+const STAFF_COLORS = ['#c98a68', '#8fa3bf', '#9bb08f', '#d4b98c', '#b39bbf', '#86aaa6', '#c9959f', '#a8a77e'];
 
 const NEXT_ACTIONS = {
   pending_approval: [['confirmed', 'act.confirm', true]],
