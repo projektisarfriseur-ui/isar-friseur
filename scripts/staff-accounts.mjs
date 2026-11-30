@@ -87,9 +87,11 @@ try {
     await grant(db, user.id, role, staffSlug);
     console.log(`${email}: ${role}${staffSlug ? ` -> ${staffSlug}` : ' (no staff profile)'}, temporary password set.`);
   } else if (cmd === 'test-setup') {
+    // "stylist" gets no profile here: e2e-booking.mjs links it to a free one
+    // per run. Test accounts never take over a profile owned by a real account.
     const plan = [
       { key: 'owner', email: 'chef@isar-friseur.test', role: 'owner' },
-      { key: 'gulay', email: 'gulay@isar-friseur.test', role: 'hairdresser', staff: 'gulay' },
+      { key: 'stylist', email: 'gulay@isar-friseur.test', role: 'hairdresser' },
       { key: 'paula', email: 'paula@isar-friseur.test', role: 'hairdresser', staff: 'paula' },
     ];
     const out = {};
@@ -103,8 +105,17 @@ try {
         if (error) throw error;
         user = data.user;
       }
-      await grant(db, user.id, p.role, p.staff);
-      out[p.key] = { email: p.email, password, userId: user.id, role: p.role, staff: p.staff || null };
+      let staff = p.staff || null;
+      if (staff) {
+        const { rows: [cur] } = await db.query(`
+          select s.user_id, u.email from booking.staff s left join auth.users u on u.id = s.user_id where s.slug = $1`, [staff]);
+        if (cur?.user_id && cur.user_id !== user.id && !/@isar-friseur\.test$/i.test(cur.email || '')) {
+          console.warn(`profile "${staff}" belongs to ${cur.email}; ${p.email} stays without a profile`);
+          staff = null;
+        }
+      }
+      await grant(db, user.id, p.role, staff);
+      out[p.key] = { email: p.email, password, userId: user.id, role: p.role, staff };
     }
     await writeFile(TEST_FILE, JSON.stringify(out, null, 2));
     console.log(`Test accounts ready (${Object.keys(out).join(', ')}); credentials in ${TEST_FILE}`);
