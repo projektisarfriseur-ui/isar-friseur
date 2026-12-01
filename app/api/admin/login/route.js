@@ -23,7 +23,7 @@ export async function POST(req) {
       await supabase.auth.signOut();
       return NextResponse.json({ error: 'not_staff' }, { status: 403 });
     }
-    return NextResponse.json({ ok: true, isOwner: session.isOwner });
+    return NextResponse.json({ ok: true, isOwner: session.isOwner, mustChangePassword: session.mustChangePassword });
   } catch (err) {
     return errorResponse(err);
   }

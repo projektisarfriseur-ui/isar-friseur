@@ -4,6 +4,9 @@
 //       Creates/finds the salon owner's account, grants the owner role and prints a
 //       one-time link where the owner sets their own password.
 //
+//   node --env-file=.env.local scripts/staff-accounts.mjs temp <email> --password <temp> [--staff <slug>] [--role hairdresser|admin|owner]
+//       Account (default role hairdresser) with a temporary password; the admin header nags until it is changed.
+//
 //   node --env-file=.env.local scripts/staff-accounts.mjs test-setup
 //   node --env-file=.env.local scripts/staff-accounts.mjs test-cleanup
 //       Fictional accounts (@isar-friseur.test) for local end-to-end tests only.
@@ -60,10 +63,35 @@ try {
     console.log(`Owner role granted to ${email}.`);
     console.log('One-time password link (valid ~1 hour, open it yourself, do not forward):');
     console.log(link.toString());
+  } else if (cmd === 'temp') {
+    // temp <email> --password <temporary> [--staff <slug>]
+    // Hairdresser account with a temporary password; the first login forces
+    // the employee to choose a personal one (app_metadata.must_change_password).
+    const email = args[0]?.trim().toLowerCase();
+    const password = flag('--password');
+    if (!email || !email.includes('@') || !password) throw new Error('usage: temp <email> --password <temp> [--staff slug]');
+    const staffSlug = flag('--staff');
+    const role = flag('--role') || 'hairdresser';
+    if (!['hairdresser', 'admin', 'owner'].includes(role)) throw new Error('--role must be hairdresser | admin | owner');
+    const app_metadata = { must_change_password: true };
+    let user = await findUserByEmail(email);
+    if (user) {
+      const { error } = await admin.updateUserById(user.id, { password, app_metadata, ban_duration: 'none' });
+      if (error) throw error;
+    } else {
+      const { data, error } = await admin.createUser({ email, password, email_confirm: true, app_metadata });
+      if (error) throw error;
+      user = data.user;
+    }
+    if (staffSlug) await db.query(`update booking.staff set user_id = null where user_id = $1 and slug <> $2`, [user.id, staffSlug]);
+    await grant(db, user.id, role, staffSlug);
+    console.log(`${email}: ${role}${staffSlug ? ` -> ${staffSlug}` : ' (no staff profile)'}, temporary password set.`);
   } else if (cmd === 'test-setup') {
+    // "stylist" gets no profile here: e2e-booking.mjs links it to a free one
+    // per run. Test accounts never take over a profile owned by a real account.
     const plan = [
       { key: 'owner', email: 'chef@isar-friseur.test', role: 'owner' },
-      { key: 'gulay', email: 'gulay@isar-friseur.test', role: 'hairdresser', staff: 'gulay' },
+      { key: 'stylist', email: 'gulay@isar-friseur.test', role: 'hairdresser' },
       { key: 'paula', email: 'paula@isar-friseur.test', role: 'hairdresser', staff: 'paula' },
     ];
     const out = {};
@@ -77,8 +105,17 @@ try {
         if (error) throw error;
         user = data.user;
       }
-      await grant(db, user.id, p.role, p.staff);
-      out[p.key] = { email: p.email, password, userId: user.id, role: p.role, staff: p.staff || null };
+      let staff = p.staff || null;
+      if (staff) {
+        const { rows: [cur] } = await db.query(`
+          select s.user_id, u.email from booking.staff s left join auth.users u on u.id = s.user_id where s.slug = $1`, [staff]);
+        if (cur?.user_id && cur.user_id !== user.id && !/@isar-friseur\.test$/i.test(cur.email || '')) {
+          console.warn(`profile "${staff}" belongs to ${cur.email}; ${p.email} stays without a profile`);
+          staff = null;
+        }
+      }
+      await grant(db, user.id, p.role, staff);
+      out[p.key] = { email: p.email, password, userId: user.id, role: p.role, staff };
     }
     await writeFile(TEST_FILE, JSON.stringify(out, null, 2));
     console.log(`Test accounts ready (${Object.keys(out).join(', ')}); credentials in ${TEST_FILE}`);
@@ -100,7 +137,7 @@ try {
     await db.query(`delete from booking.customers where email like '%@example.test'`);
     console.log(`Removed ${ids.size} test account(s) and ${rowCount} demo booking(s).`);
   } else {
-    console.log('commands: owner <email> [--site URL] [--staff slug] | test-setup | test-cleanup');
+    console.log('commands: owner <email> [--site URL] [--staff slug] | temp <email> --password <temp> [--staff slug] | test-setup | test-cleanup');
   }
 } finally {
   await db.end();

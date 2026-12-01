@@ -27,13 +27,20 @@ export async function getStaffSession() {
     roles: [...roleSet],
     staff,
     displayName: staff?.display_name || user.email,
+    mustChangePassword: mustChangePassword(user),
   };
+}
+
+// Set by the owner (service role) when an account starts with a temporary
+// password; app_metadata can't be changed by the user themselves. The change
+// can be postponed, but the admin header keeps a reminder until it's done.
+export function mustChangePassword(user) {
+  return user?.app_metadata?.must_change_password === true;
 }
 
 // Usage in a route: const { session, deny } = await requireStaff(); if (deny) return deny;
 export async function requireStaff({ owner = false } = {}) {
   const session = await getStaffSession();
-  if (!session) return { deny: NextResponse.json({ error: 'unauthorized' }, { status: 401 }) };
-  if (owner && !session.isOwner) return { deny: NextResponse.json({ error: 'forbidden' }, { status: 403 }) };
+  if (!session) return { deny: NextResponse.json({ error: 'unauthorized' }, { status: 401 }) };  if (owner && !session.isOwner) return { deny: NextResponse.json({ error: 'forbidden' }, { status: 403 }) };
   return { session };
 }

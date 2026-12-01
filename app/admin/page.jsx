@@ -22,11 +22,12 @@ const STATUS = {
 };
 
 // One accent per stylist so the boss can tell calendars apart at a glance.
-const STAFF_COLORS = ['#ff5a1f', '#6aa6ff', '#7bd178', '#f7b955', '#c084fc', '#4fd1c5', '#f472b6', '#a3e635'];
+// Muted, earthy tones that sit with the dark ink + copper admin palette.
+const STAFF_COLORS = ['#c98a68', '#8fa3bf', '#9bb08f', '#d4b98c', '#b39bbf', '#86aaa6', '#c9959f', '#a8a77e'];
 
 const NEXT_ACTIONS = {
   pending_approval: [['confirmed', 'act.confirm', true]],
-  confirmed: [['arrived', 'act.arrived'], ['no_show', 'act.no_show'], ['cancelled', 'act.cancel', true]],
+  confirmed: [['arrived', 'act.arrived'], ['no_show', 'act.no_show'], ['cancelled', 'act.cancel']],
   arrived: [['completed', 'act.completed'], ['cancelled', 'act.cancel', true]],
   completed: [['arrived', 'act.fixArrived', true]],
   no_show: [['confirmed', 'act.fixConfirmed', true]],
@@ -48,6 +49,16 @@ export default function AdminCalendarPage() {
   const [loading, setLoading] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const [histKey, setHistKey] = useState(0);
+  // ?as=<staffId>: boss previews the panel exactly as that employee sees it.
+  // Display only — the boss stays signed in as themselves (no password, no
+  // session switch); the server still applies the boss's own permissions.
+  const [asId, setAsId] = useState(null);
+  useEffect(() => { setAsId(new URLSearchParams(window.location.search).get('as')); }, []);
+  const viewAs = me?.user?.isAdmin && asId ? me.staff.find(s => String(s.id) === asId) || null : null;
+  const view = useMemo(() => (viewAs
+    ? { ...me, user: { ...me.user, isAdmin: false, isOwner: false, name: viewAs.name, staffId: viewAs.id }, staff: [viewAs] }
+    : me), [me, viewAs]);
+  const effectiveFilter = viewAs ? String(viewAs.id) : staffFilter;
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 760px)');
@@ -66,7 +77,7 @@ export default function AdminCalendarPage() {
     setLoading(true);
     try {
       const q = new URLSearchParams({ from: info.start.toISOString(), to: info.end.toISOString() });
-      if (staffFilter) q.set('staffId', staffFilter);
+      if (effectiveFilter) q.set('staffId', effectiveFilter);
       if (showCancelled) q.set('cancelled', '1');
       const r = await fetch(`/api/staff/appointments?${q}`);
       if (r.status === 401) { window.location.href = '/admin/login'; return; }
@@ -74,7 +85,7 @@ export default function AdminCalendarPage() {
       success(appointments.map(a => {
         const staffId = a.items[0]?.staff_id;
         const meta = STATUS[a.status] || STATUS.confirmed;
-        const accent = me?.user?.isAdmin ? colorOf(staffId) : meta.color;
+        const accent = view?.user?.isAdmin ? colorOf(staffId) : meta.color;
         const dim = a.status === 'cancelled' || a.status === 'no_show';
         return {
           id: a.id,
@@ -93,7 +104,7 @@ export default function AdminCalendarPage() {
     } finally {
       setLoading(false);
     }
-  }, [staffFilter, showCancelled, colorOf, me]);
+  }, [effectiveFilter, showCancelled, colorOf, view]);
 
   const refetch = useCallback(() => calRef.current?.getApi().refetchEvents(), []);
 
@@ -103,25 +114,31 @@ export default function AdminCalendarPage() {
     return () => clearInterval(iv);
   }, [refetch]);
 
-  useEffect(() => { refetch(); }, [staffFilter, showCancelled, refetch]);
+  useEffect(() => { refetch(); }, [effectiveFilter, showCancelled, refetch]);
+
+  const openViewAs = (id) => {
+    const u = new URL(window.location.href);
+    if (id) u.searchParams.set('as', String(id)); else u.searchParams.delete('as');
+    window.history.replaceState(null, '', u);
+    setAsId(id ? String(id) : null);
+  };
 
   if (!me) return <AdminShell me={null}><p style={{ color: 'var(--fg-2)' }}>{t('common.loading')}</p></AdminShell>;
 
-  const isBoss = me.user.isAdmin;
+  const isBoss = view.user.isAdmin;
+  const picked = isBoss && staffFilter ? me.staff.find(s => String(s.id) === staffFilter) : null;
   return (
-    <AdminShell me={me} wide>
+    <AdminShell me={me} wide viewAs={viewAs} onExitViewAs={() => openViewAs(null)}>
       <style>{calendarCss}</style>
       <div className={`cal-layout${isBoss ? ' side-hist' : ''}`}>
       <aside className="cal-side">
         {isBoss && (
-          <div role="group" aria-label={t('cal.filter')} className="cal-chips">
-            <Chip active={!staffFilter} onClick={() => setStaffFilter('')}>{t('cal.all')}</Chip>
-            {me.staff.map(s => (
-              <Chip key={s.id} active={staffFilter === String(s.id)} color={colorOf(s.id)} onClick={() => setStaffFilter(String(s.id))}>
-                {s.name}
-              </Chip>
-            ))}
-          </div>
+          <StaffSelect staff={me.staff} value={staffFilter} onChange={setStaffFilter} colorOf={colorOf} t={t} />
+        )}
+        {picked && (
+          <button type="button" className="cal-viewas" onClick={() => openViewAs(picked.id)}>
+            {t('cal.viewAs', { name: picked.name })} →
+          </button>
         )}
         <label className="cal-toggle">
           <input type="checkbox" checked={showCancelled} onChange={e => setShowCancelled(e.target.checked)} />
@@ -168,8 +185,9 @@ export default function AdminCalendarPage() {
       {selectedId && (
         <AppointmentModal
           id={selectedId}
-          me={me}
+          me={view}
           nameOf={nameOf}
+          actorName={me.user.staffId ? nameOf(me.user.staffId) : null}
           onClose={() => setSelectedId(null)}
           onChanged={() => { refetch(); setHistKey(k => k + 1); }}
         />
@@ -178,20 +196,53 @@ export default function AdminCalendarPage() {
   );
 }
 
-function Chip({ active, color, onClick, children }) {
+// Collapsible single-choice stylist picker: the trigger shows the current
+// choice; the list slides open below it and closes again after a pick.
+function StaffSelect({ staff, value, onChange, colorOf, t }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const current = staff.find(s => String(s.id) === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => { if (!rootRef.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+
+  const pick = (v) => { onChange(v); setOpen(false); };
+  const opts = [{ v: '', label: t('cal.all'), color: null }, ...staff.map(s => ({ v: String(s.id), label: s.name, color: colorOf(s.id) }))];
+
   return (
-    <button
-      onClick={onClick}
-      aria-pressed={active}
-      className={`cal-chip${color ? ' cal-chip-filled' : ''}`}
-      data-active={active}
-      style={color ? { background: color, borderColor: color, color: readableOn(color) } : undefined}
-    >
-      {children}
-      {active && color && <span aria-hidden="true" style={{ marginLeft: 'auto', fontWeight: 700 }}>✓</span>}
-    </button>
+    <div ref={rootRef} className="cal-select" data-open={open}>
+      <span className="cal-select-label">{t('cal.filter')}</span>
+      <button type="button" className="cal-select-trigger" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <span className="cal-dot" style={{ background: current ? colorOf(current.id) : 'transparent', borderColor: current ? colorOf(current.id) : 'rgba(255,255,255,0.4)' }} />
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current ? current.name : t('cal.all')}</span>
+        <span className="cal-chevron" aria-hidden="true">▾</span>
+      </button>
+      <div className="cal-select-panel" inert={!open}>
+        <ul role="listbox" aria-label={t('cal.filter')} className="cal-select-list">
+          {opts.map(o => {
+            const sel = o.v === value;
+            return (
+              <li key={o.v || 'all'} role="option" aria-selected={sel}>
+                <button type="button" className="cal-select-opt" data-selected={sel} onClick={() => pick(o.v)}>
+                  <span className="cal-dot" style={{ background: o.color || 'transparent', borderColor: o.color || 'rgba(255,255,255,0.4)' }} />
+                  <span>{o.label}</span>
+                  {sel && <span aria-hidden="true" style={{ marginLeft: 'auto', color: 'var(--ghg-copper)', fontWeight: 700 }}>✓</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
   );
 }
+
 
 function renderEvent(arg, isBoss, nameOf, t, lang) {
   const { appt, staffId } = arg.event.extendedProps;
@@ -252,9 +303,10 @@ function renderEvent(arg, isBoss, nameOf, t, lang) {
   );
 }
 
-function AppointmentModal({ id, me, nameOf, onClose, onChanged }) {
+function AppointmentModal({ id, me, nameOf, actorName, onClose, onChanged }) {
   const [appt, setAppt] = useState(null);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null);   // status awaiting a reason
   const [reason, setReason] = useState('');
@@ -279,10 +331,11 @@ function AppointmentModal({ id, me, nameOf, onClose, onChanged }) {
   }, [onClose]);
 
   async function setStatus(status) {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setInfo('');
+    const notifyNow = status === 'cancelled' && notify && Boolean(appt.email);
     const r = await fetch(`/api/staff/appointments/${id}`, {
       method: 'PATCH', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ status, version: appt.version, reason: reason || undefined, notifyCustomer: notify }),
+      body: JSON.stringify({ status, version: appt.version, reason: reason || undefined, notifyCustomer: notifyNow }),
     });
     setBusy(false);
     const j = await r.json().catch(() => ({}));
@@ -293,6 +346,10 @@ function AppointmentModal({ id, me, nameOf, onClose, onChanged }) {
       return;
     }
     setPending(null); setReason('');
+    if (notifyNow) {
+      if (j.emailSent) setInfo(t('cancel.sent', { email: appt.email }));
+      else setError(t('cancel.mailFailed'));
+    }
     await load();
     onChanged();
   }
@@ -372,15 +429,39 @@ function AppointmentModal({ id, me, nameOf, onClose, onChanged }) {
                       );
                     })}
                   </div>
-                  {pending && (
+                  {pending === 'cancelled' && (
+                    <div className="cal-cancel">
+                      <label htmlFor="cancel-note" className="cal-label" style={{ margin: 0 }}>{t('cancel.noteLabel')}</label>
+                      <textarea id="cancel-note" value={reason} onChange={e => setReason(e.target.value)} maxLength={500} rows={3}
+                        className="cal-textarea" placeholder={t('cancel.notePlaceholder')} autoFocus />
+                      {appt.email ? (
+                        <>
+                          <label style={{ display: 'flex', gap: 8, fontSize: 13, color: 'var(--fg-2)', alignItems: 'center' }}>
+                            <input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} /> {t('cancel.notify', { email: appt.email })}
+                          </label>
+                          {notify && (
+                            <div className="cal-cancel-preview">
+                              <div style={{ fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--fg-3)', marginBottom: 6 }}>{t('cancel.preview')}</div>
+                              <div>{actorName ? t('cancel.previewBy', { name: actorName }) : t('cancel.previewSalon')}</div>
+                              {reason.trim() && <div style={{ marginTop: 6, color: 'var(--fg-2)', whiteSpace: 'pre-wrap' }}>„{reason.trim()}“</div>}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <p style={{ fontSize: 13, color: 'var(--fg-3)', margin: 0 }}>{t('cancel.noEmail')}</p>
+                      )}
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <button className="cal-act" onClick={() => { setPending(null); setReason(''); }}>{t('common.cancel')}</button>
+                        <button className="cal-delete" disabled={busy || !reason.trim()} onClick={() => setStatus('cancelled')}>
+                          {busy ? '…' : t(notify && appt.email ? 'cancel.submitSend' : 'cancel.submit')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {pending && pending !== 'cancelled' && (
                     <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
                       <label htmlFor="reason" className="cal-label" style={{ margin: 0 }}>{t('appt.reason')}</label>
                       <input id="reason" value={reason} onChange={e => setReason(e.target.value)} maxLength={300} className="cal-textarea" />
-                      {pending === 'cancelled' && appt.email && (
-                        <label style={{ display: 'flex', gap: 8, fontSize: 13, color: 'var(--fg-2)', alignItems: 'center' }}>
-                          <input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} /> {t('appt.notify')}
-                        </label>
-                      )}
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button className="cal-act" onClick={() => { setPending(null); setReason(''); }}>{t('common.cancel')}</button>
                         <button className="cal-save" data-dirty={Boolean(reason.trim())} disabled={busy || !reason.trim()} onClick={() => setStatus(pending)}>{t('common.confirm')}</button>
@@ -438,6 +519,7 @@ function AppointmentModal({ id, me, nameOf, onClose, onChanged }) {
               )}
             </>
           )}
+          {info && <div role="status" style={{ color: '#9bb08f', fontSize: 13, marginTop: 12 }}>{info}</div>}
           <div role="alert" aria-live="assertive" style={{ color: '#ff8c66', fontSize: 13, marginTop: 12 }}>{error}</div>
         </div>
       </div>
@@ -507,7 +589,6 @@ const calendarCss = `
   .cal-evt-name { font-size: 14.5px; font-weight: 700; white-space: normal; overflow-wrap: break-word; }
   .cal-evt-status { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
   .cal-evt-sub { font-size: 12.5px; font-weight: 600; opacity: 0.9; white-space: normal; overflow-wrap: break-word; }
-  .cal-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: var(--ghg-paper); font-size: 14px; font-weight: 600; cursor: pointer; transition: background 150ms var(--e-brand), border-color 150ms var(--e-brand); }
   .cal-layout { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 20px; align-items: start; }
   /* Left column stays put while the calendar scrolls. top = header + main padding,
      i.e. exactly where it already sits, so it never shifts when scrolling starts. */
@@ -516,22 +597,34 @@ const calendarCss = `
   /* Boss: customer history sits in the left column under the filters. */
   .cal-layout.side-hist { grid-template-columns: 280px minmax(0, 1fr); }
   .cal-side .hist { position: static; max-height: none; }
-  .cal-chips { display: grid; gap: 6px; }
-  .cal-chips .cal-chip { width: 100%; justify-content: flex-start; min-height: 35px; padding: 0 11px; font-size: 11.5px; gap: 6px; }
+  .cal-viewas { justify-self: start; background: transparent; border: 0; padding: 4px 0; min-height: 32px; color: var(--ghg-copper); font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; }
+  @media (hover: hover) and (pointer: fine) { .cal-viewas:hover { text-decoration: underline; } }
+  .cal-viewas:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
+  .cal-select { display: grid; gap: 6px; }
+  .cal-select-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-3); }
+  .cal-select-trigger, .cal-select-opt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--ghg-paper); cursor: pointer; text-align: left; }
+  .cal-select-trigger { border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.03); transition: border-color 150ms var(--e-brand); }
+  .cal-select[data-open="true"] .cal-select-trigger { border-color: var(--ghg-copper); }
+  .cal-chevron { margin-left: auto; font-size: 12px; color: var(--fg-2); transition: transform 200ms var(--e-brand); }
+  .cal-select[data-open="true"] .cal-chevron { transform: rotate(180deg); }
+  .cal-dot { flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid; }
+  .cal-select-panel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms var(--e-brand), opacity 180ms var(--e-brand); }
+  .cal-select[data-open="true"] .cal-select-panel { grid-template-rows: 1fr; opacity: 1; }
+  .cal-select-list { overflow: hidden; min-height: 0; list-style: none; margin: 0; padding: 0; border-radius: 10px; }
+  .cal-select[data-open="true"] .cal-select-list { border: 1px solid rgba(255,255,255,0.12); padding: 4px; }
+  .cal-select-opt { border: 0; background: transparent; min-height: 38px; }
+  .cal-select-opt[data-selected="true"] { background: rgba(255,255,255,0.06); }
+  @media (hover: hover) and (pointer: fine) { .cal-select-opt:hover { background: rgba(255,255,255,0.08); } .cal-select-trigger:hover { border-color: rgba(255,255,255,0.4); } }
+  .cal-select-trigger:focus-visible, .cal-select-opt:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .cal-select-panel, .cal-chevron { transition: none; } }
   .cal-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; color: var(--ghg-paper); cursor: pointer; min-height: 35px; }
   .cal-toggle input { width: 14px; height: 14px; accent-color: var(--ghg-copper); }
   @media (max-width: 760px) {
     .cal-layout { grid-template-columns: 1fr; gap: 16px; }
     .cal-layout.side-hist { grid-template-columns: 1fr; }
     .cal-side { position: static; max-height: none; overflow: visible; }
-    .cal-chips { display: flex; flex-wrap: wrap; }
-    .cal-chips .cal-chip { width: auto; }
   }
-  .cal-chip[data-active="true"] { background: rgba(255,90,31,0.16); border-color: var(--ghg-copper); }
-  .cal-chip-filled { font-weight: 700; }
-  .cal-chip-filled[data-active="true"] { box-shadow: 0 0 0 2px var(--ghg-ink), 0 0 0 4px var(--ghg-paper); }
-  @media (hover: hover) and (pointer: fine) { .cal-chip-filled:hover { filter: brightness(1.08); } }
-  .cal-chip:focus-visible, .cal-act:focus-visible, .cal-save:focus-visible, .cal-x:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
+  .cal-act:focus-visible, .cal-save:focus-visible, .cal-x:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
   .cal-loading { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-start; justify-content: center; padding-top: 4rem; background: rgba(2,2,2,0.4); color: var(--fg-2); font-size: 13px; gap: 10px; pointer-events: none; }
   .cal-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.25); border-top-color: var(--ghg-copper); border-radius: 50%; animation: cal-spin 0.7s linear infinite; }
   @keyframes cal-spin { to { transform: rotate(360deg); } }
@@ -554,6 +647,9 @@ const calendarCss = `
   .cal-delete { background: #d93a1a; color: #fff; border: 0; min-height: 44px; padding: 0 16px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 7px; cursor: pointer; }
   .cal-delete:disabled, .cal-act:disabled { opacity: 0.5; cursor: default; }
   .cal-delete:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
+  .cal-cancel { margin-top: 12px; display: grid; gap: 10px; padding: 14px; border: 1px solid rgba(255,140,102,0.35); border-radius: 10px; background: rgba(255,140,102,0.05); }
+  .cal-cancel-preview { font-size: 13px; padding: 10px 12px; border-left: 3px solid var(--ghg-copper); background: rgba(255,255,255,0.03); }
+  .cal-delete:disabled { opacity: 0.45; cursor: not-allowed; }
   .cal-textarea { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; color: var(--ghg-paper); font-family: var(--font-body); font-size: 14px; resize: vertical; }
   .cal-textarea:focus { border-color: var(--ghg-copper); outline: none; }
   .cal-save { background: rgba(255,255,255,0.08); color: var(--fg-2); border: 0; min-height: 44px; padding: 0 16px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 7px; cursor: pointer; }

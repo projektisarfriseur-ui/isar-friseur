@@ -2,6 +2,7 @@
 // requireStaff(); visibility is enforced here, in SQL.
 import { pool, withTransaction } from '../db';
 import { BookingError } from './engine';
+import { sendCancelledBySalon } from '../emails';
 
 // owner/admin: everything (optionally one stylist); hairdresser: own items only.
 function scope(session, staffFilter, params) {
@@ -71,14 +72,15 @@ const TRANSITIONS = {
   no_show: ['confirmed'],
   cancelled: [],
 };
-const ADMIN_ONLY = new Set(['cancelled', 'confirmed']);
+// Hairdressers may cancel their own appointments (scope() limits them to those).
+const ADMIN_ONLY = new Set(['confirmed']);
 const CORRECTIONS = new Set(['completed>arrived', 'no_show>confirmed', 'arrived>cancelled']);
 
 export async function changeStatus(session, id, { status, version, reason, notifyCustomer }) {
   if (!Object.prototype.hasOwnProperty.call(TRANSITIONS, status)) throw new BookingError('invalid_input');
-  const cleanReason = typeof reason === 'string' ? reason.trim().slice(0, 300) : '';
+  const cleanReason = typeof reason === 'string' ? reason.trim().slice(0, 500) : '';
 
-  return withTransaction(async (db) => {
+  const result = await withTransaction(async (db) => {
     const params = [id];
     const { rows: [appt] } = await db.query(`
       select a.id, a.status, a.version, c.email
@@ -115,8 +117,54 @@ export async function changeStatus(session, id, { status, version, reason, notif
       values ($1, $2, $3, $4, 'staff', $5, $6, $7)`,
       [id, next, status === 'cancelled' ? 'cancelled' : 'status_changed', session.userId, cleanReason || null,
        JSON.stringify({ status: { from: appt.status, to: status } }), status === 'cancelled' ? Boolean(notifyCustomer) : null]);
-    return { id, status, version: next };
+    return { id, status, version: next, notifyKey: status === 'cancelled' && notifyCustomer && appt.email ? `cancel:${id}:v${next}` : null };
   });
+
+  const { notifyKey, ...out } = result;
+  if (notifyKey) out.emailSent = await sendCancellationEmail(session, id, notifyKey, cleanReason);
+  return out;
+}
+
+// Sent right after the cancel commits (nothing drains the outbox yet); the
+// outbox row records the outcome. A mail failure never undoes the cancel.
+async function sendCancellationEmail(session, id, eventKey, note) {
+  const db = pool();
+  try {
+    const { rows: [a] } = await db.query(`
+      select c.first_name, c.email, c.preferred_lang, a.starts_at, a.ends_at, a.total_price_minor, a.price_is_estimate,
+             (select coalesce(sum(i.duration_min), 0)::int from booking.appointment_items i where i.appointment_id = a.id) as duration_min,
+             (select timezone from booking.salon_settings where id = 1) as tz
+        from booking.appointments a join booking.customers c on c.id = a.customer_id
+       where a.id = $1`, [id]);
+    if (!a?.email) return false;
+    const tz = a.tz || 'Europe/Berlin';
+    const part = (d, opts) => new Intl.DateTimeFormat('de-DE', { timeZone: tz, ...opts }).format(d);
+    const start = new Date(a.starts_at), end = new Date(a.ends_at);
+    const [dd, mm, yyyy] = part(start, { day: '2-digit', month: '2-digit', year: 'numeric' }).split('.');
+    const price = a.total_price_minor == null ? '-'
+      : `${a.price_is_estimate ? 'ab ' : ''}${(a.total_price_minor / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}`;
+    const res = await sendCancelledBySalon({
+      email: a.email, first_name: a.first_name, lang: a.preferred_lang,
+      date: `${yyyy}-${mm}-${dd}`,
+      start_time: part(start, { hour: '2-digit', minute: '2-digit' }),
+      end_time: part(end, { hour: '2-digit', minute: '2-digit' }),
+      duration_min: a.duration_min, price_estimate: price,
+      cancelled_by: session.staff?.display_name || null,
+      note,
+    });
+    const ok = Boolean(res && !res.error && !res.skipped);
+    await db.query(`
+      update booking.notification_outbox
+         set status = $2, attempts = attempts + 1, provider_message_id = $3, last_error = $4, updated_at = now()
+       where event_key = $1`,
+      [eventKey, ok ? 'accepted' : 'failed', res?.data?.id ?? null, ok ? null : (res?.error?.message || (res?.skipped ? 'email not configured' : 'unknown')).slice(0, 300)]);
+    return ok;
+  } catch (err) {
+    console.error('[cancel-email]', err);
+    await db.query(`update booking.notification_outbox set status = 'failed', attempts = attempts + 1, last_error = $2, updated_at = now() where event_key = $1`,
+      [eventKey, String(err?.message || err).slice(0, 300)]).catch(() => {});
+    return false;
+  }
 }
 
 export async function addNote(session, id, body) {
