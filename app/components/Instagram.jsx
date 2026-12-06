@@ -2,30 +2,32 @@
 import Eyebrow from './Eyebrow';
 import HorizontalImageStack from './HorizontalImageStack';
 import { useLang } from '../lib/i18n';
+import { SALON } from '../lib/salon';
 
-const IG_URL = 'https://www.instagram.com/isar_friseur';
+const IG_URL = SALON.instagram;
 
 const IMAGES = [
-  { id: 2, src: '/instagram/ig-2.webp', alt: 'Isar Friseur post 2', fallback: 'linear-gradient(135deg, #2b2b2b 0%, #ff5a1f 100%)' },
-  { id: 3, src: '/instagram/ig-3.webp', alt: 'Isar Friseur post 3', fallback: 'linear-gradient(135deg, #020202 0%, #3c4043 100%)' },
-  { id: 4, src: '/instagram/ig-4.webp', alt: 'Isar Friseur post 4', fallback: 'linear-gradient(135deg, #1a1410 0%, #69727d 100%)' },
-  { id: 5, src: '/instagram/ig-5.webp', alt: 'Isar Friseur post 5', fallback: 'linear-gradient(135deg, #ff5a1f 0%, #2b2b2b 100%)' },
-  { id: 7, src: '/instagram/ig-7.webp', alt: 'Isar Friseur post 7', fallback: '#0a0a0a', fit: 'contain' },
+  { id: 2, src: '/instagram/ig-2.webp', alt: { de: 'Salonbereich mit Waschplatz und Pflanzen bei Isar Friseur', en: 'Salon area with wash station and plants at Isar Friseur' }, fallback: 'linear-gradient(135deg, #2b2b2b 0%, #ff5a1f 100%)' },
+  { id: 3, src: '/instagram/ig-3.webp', alt: { de: 'Zwei Kundinnen machen ein Spiegel-Selfie im Salon', en: 'Two clients taking a mirror selfie in the salon' }, fallback: 'linear-gradient(135deg, #020202 0%, #3c4043 100%)' },
+  { id: 4, src: '/instagram/ig-4.webp', alt: { de: 'Kurzer, strukturierter Herrenschnitt im Profil', en: 'Short textured men’s cut, side view' }, fallback: 'linear-gradient(135deg, #1a1410 0%, #69727d 100%)' },
+  { id: 5, src: '/instagram/ig-5.webp', alt: { de: 'Lockiger Mullet-Schnitt mit Undercut im Profil', en: 'Curly mullet cut with undercut, side view' }, fallback: 'linear-gradient(135deg, #ff5a1f 0%, #2b2b2b 100%)' },
+  { id: 7, src: '/instagram/ig-7.webp', alt: { de: 'Blick in den Salon mit Bedienplätzen und Spiegeln', en: 'View of the salon with styling chairs and mirrors' }, fallback: '#0a0a0a', fit: 'contain' },
 ];
 
 export default function Instagram() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const images = IMAGES.map(i => ({ ...i, alt: i.alt[lang] || i.alt.de }));
   return (
     <section id="instagram" style={{ background: 'var(--ghg-ink)', padding: '120px 0' }}>
       <div className="container">
-        <Eyebrow num="06" label={t('ig.eyebrow')}/>
+        <Eyebrow num="05" label={t('ig.eyebrow')}/>
         <h2 className="section-heading">{t('ig.heading')}</h2>
         <div className="copper-rule"/>
         <div style={{
           display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
           flexWrap: 'wrap', gap: 24, marginBottom: 36,
         }}>
-          <p style={{ maxWidth: 640, fontSize: 18, color: 'var(--fg-2)', fontWeight: 300, margin: 0 }}>
+          <p style={{ maxWidth: 640, fontSize: 18, color: 'var(--fg-2)', margin: 0 }}>
             {t('ig.intro')}
           </p>
           <a
@@ -33,6 +35,7 @@ export default function Instagram() {
             target="_blank"
             rel="noopener noreferrer"
             style={{
+              display: 'inline-flex', alignItems: 'center', minHeight: 44,
               fontFamily: 'var(--font-display)',
               fontWeight: 400, fontStyle: 'italic',
               fontSize: 30, letterSpacing: '0.01em',
@@ -44,7 +47,7 @@ export default function Instagram() {
         </div>
 
         <HorizontalImageStack
-          images={IMAGES}
+          images={images}
           href={IG_URL}
           cardWidth={360}
           cardHeight={360}

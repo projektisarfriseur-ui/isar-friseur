@@ -8,6 +8,10 @@
   --ghg-copper:         #e0662f;
   --ghg-copper-tint:    rgba(224, 102, 47, 0.32);
   --ghg-copper-glow:    rgba(224, 102, 47, 0.55);
+  /* Filled buttons only: white text on this reaches 5.4:1 (WCAG AA). Lines,
+     eyebrows, outlines and accents keep the brighter --ghg-copper. */
+  --btn-bg:             #A9502A;
+  --btn-bg-hover:       #934423;
 
   /* Neutrals — dark surfaces */
   --ghg-ink:            #0f0d0c;
@@ -27,8 +31,8 @@
   /* Semantic dark */
   --bg:        var(--ghg-ink);
   --fg:        var(--ghg-paper);
-  --fg-2:      rgba(255, 255, 255, 0.6);
-  --fg-3:      rgba(255, 255, 255, 0.4);
+  --fg-2:      rgba(255, 255, 255, 0.72);  /* >= 4.5:1 on ink and graphite */
+  --fg-3:      rgba(255, 255, 255, 0.6);
   --accent:        var(--ghg-copper);
   --accent-strong: var(--ghg-rust);
   --border:        rgba(255, 255, 255, 0.15);
@@ -38,12 +42,13 @@
   --input-border: var(--ghg-mid);
 
   /* Type — professional, thin, serious */
-  --font-display: var(--font-cormorant), 'Cormorant Garamond', 'Times New Roman', serif;
-  --font-body:    var(--font-mulish), 'Mulish', 'Helvetica Neue', system-ui, sans-serif;
+  --font-display: var(--font-fraunces), 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body:    var(--font-manrope), 'Manrope', 'Helvetica Neue', system-ui, sans-serif;
 
   /* Fluid for marketing headings (clamp), fixed rem for body/UI — rem respects user zoom */
   --t-display: clamp(2.5rem, 1.8rem + 3.4vw, 3.75rem);
-  --t-h1:      clamp(2rem, 1.5rem + 2.4vw, 3rem);
+  --t-h1:      clamp(40px, 6vw, 72px);
+  --t-h2-section: clamp(32px, 4vw, 48px);
   --t-h2:      clamp(1.6rem, 1.35rem + 1.4vw, 2.125rem);
   --t-h3:      clamp(1.4rem, 1.25rem + 0.9vw, 1.625rem);
   --t-h4: 1.25rem;
@@ -53,8 +58,8 @@
   --t-eyebrow: 0.8125rem;
 
   --ls-display: 0.01em;
-  --ls-eyebrow: 0.22em;
-  --ls-button: 0.18em;
+  --ls-eyebrow: 0.1em;
+  --ls-button: 0.1em;
 
   /* Spacing */
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:20px; --s-5:24px;
@@ -78,9 +83,9 @@ html, body {
   color: var(--fg);
   font-family: var(--font-body);
   font-size: var(--t-body);
-  font-weight: 300;
-  line-height: 1.75;
-  letter-spacing: 0.01em;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -106,8 +111,8 @@ button { font-family: inherit; cursor: pointer; }
 .display {
   font-family: var(--font-display);
   letter-spacing: var(--ls-display);
-  line-height: 1.05;
-  font-weight: 300;
+  line-height: 1.1;
+  font-weight: 400;
 }
 
 .eyebrow {
@@ -118,14 +123,14 @@ button { font-family: inherit; cursor: pointer; }
   text-transform: uppercase;
 }
 .eyebrow .num { font-family: var(--font-display); font-weight: 400; font-style: italic; font-size: 26px; color: var(--accent); line-height: 1; letter-spacing: 0; }
-.eyebrow .label { font-size: 14px; color: var(--accent); letter-spacing: 0.26em; font-weight: 500; }
+.eyebrow .label { font-size: 14px; color: var(--accent); letter-spacing: 0.1em; font-weight: 600; }
 
 .section-heading {
   font-family: var(--font-display);
-  font-size: var(--t-h1);
-  font-weight: 300;
-  line-height: 1.08;
-  letter-spacing: 0.005em;
+  font-size: var(--t-h2-section);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0;
   margin-top: 14px;
 }
 
@@ -133,13 +138,15 @@ button { font-family: inherit; cursor: pointer; }
 
 .btn {
   display: inline-block;
-  background: var(--accent);
+  background: var(--btn-bg);
   color: #ffffff;
   border: 0;
   padding: 15px 34px;
+  min-height: 48px;
   font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
   letter-spacing: var(--ls-button);
   text-transform: uppercase;
   transition: background var(--d-md) var(--e-brand), transform 140ms var(--e-out);
@@ -147,18 +154,22 @@ button { font-family: inherit; cursor: pointer; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover { background: var(--accent-strong); }
+  .btn:hover { background: var(--btn-bg-hover); }
 }
 .btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
 .btn-ghost {
   background: transparent;
   border: 1px solid var(--ghg-paper);
+  display: inline-block;
   padding: 14px 32px;
+  min-height: 48px;
   color: var(--ghg-paper);
   font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
   letter-spacing: var(--ls-button);
   text-transform: uppercase;
   transition: background var(--d-md) var(--e-brand), color var(--d-md) var(--e-brand), transform 140ms var(--e-out);
@@ -189,7 +200,7 @@ button { font-family: inherit; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal, .reveal .stagger > * { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .btn, .btn-ghost { transition: background var(--d-md) var(--e-brand), box-shadow var(--d-md) var(--e-brand); }
+  .btn, .btn-ghost { transition: none; }
   .btn:active, .btn-ghost:active { transform: none; }
 }
 
@@ -201,7 +212,7 @@ input, textarea {
   border-radius: 0;
   padding: 13px 16px;
   font-family: var(--font-body);
-  font-weight: 300;
+  font-weight: 400;
   /* 16px minimum: anything smaller makes iOS Safari zoom in on focus */
   font-size: 16px;
 }
@@ -210,9 +221,26 @@ textarea { min-height: 120px; resize: vertical; }
 
 .field { display: grid; gap: 8px; }
 .field-label {
-  font-size: 11px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase;
+  font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--fg-2);
 }
+
+/* Visible focus on every interactive element (brief 5) */
+a:focus-visible, button:focus-visible, [role="button"]:focus-visible,
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--ghg-copper);
+  outline-offset: 3px;
+}
+
+/* Opening status pill (brief 2.2) */
+.open-pill {
+  display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-family: var(--font-body); font-size: 14px; font-weight: 400; line-height: 1.4;
+  color: var(--fg); min-height: 20px;
+}
+.open-pill strong { font-weight: 600; }
+.open-pill .open-detail { color: var(--fg-2); }
+.open-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 
 .copper-divider { height: 3px; background: var(--ghg-gradient-divider); }
 
@@ -223,4 +251,12 @@ textarea { min-height: 120px; resize: vertical; }
   .btn, .btn-ghost { min-height: 48px; padding-top: 16px; padding-bottom: 16px; }
   .eyebrow .label { font-size: 13px; }
   .copper-rule { margin: 18px 0; }
+}
+
+/* Brief 1.8: keep the mobile homepage short (≤ ~9,000 px) */
+@media (max-width: 760px) {
+  section[id]:not(#top) {
+    padding-top: 64px !important;
+    padding-bottom: 64px !important;
+  }
 }

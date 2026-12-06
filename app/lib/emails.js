@@ -4,11 +4,11 @@ const apiKey = process.env.RESEND_API_KEY;
 const FROM = process.env.EMAIL_FROM || 'Isar Friseur <onboarding@resend.dev>';
 const REPLY_TO = process.env.EMAIL_REPLY_TO || 'burhan380@gmail.com';
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'burhan380@gmail.com';
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001';
+export const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001';
 
 const resend = apiKey ? new Resend(apiKey) : null;
 
-async function send({ to, subject, html }) {
+export async function send({ to, subject, html }) {
   if (!resend) {
     console.warn('[email] Resend not configured, skipping send to', to);
     return { skipped: true };
@@ -16,13 +16,13 @@ async function send({ to, subject, html }) {
   return resend.emails.send({ from: FROM, to, replyTo: REPLY_TO, subject, html });
 }
 
-const wrap = (inner) => `
+export const wrap = (inner) => `
 <!doctype html><html><body style="margin:0;background:#020202;font-family:'Mulish',Arial,sans-serif;color:#fff;">
 <div style="max-width:560px;margin:0 auto;padding:40px 24px;">
   <div style="font-family:'Bebas Neue',Impact,sans-serif;font-size:28px;letter-spacing:0.12em;color:#fff;border-bottom:1px solid rgba(255,255,255,0.15);padding-bottom:18px;">ISAR FRISEUR</div>
   <div style="padding:28px 0;line-height:1.7;font-size:15px;color:#fff;">${inner}</div>
   <div style="margin-top:28px;padding-top:18px;border-top:1px solid rgba(255,255,255,0.12);font-size:12px;color:rgba(255,255,255,0.5);">
-    Fraunhofer Straße 14, 80469 München<br>089 800 39 037
+    Fraunhoferstraße 14, 80469 München<br>089 800 39 037
   </div>
 </div></body></html>`;
 
@@ -88,12 +88,12 @@ export async function sendReminder1h(b) {
   if (!b.email) return;
   const isDe = b.lang === 'de';
   const inner = isDe
-    ? `<p>Hallo ${b.first_name},</p><p>wir sehen uns in einer Stunde.</p>${fmtSummary(b, 'de')}<p>Fraunhofer Straße 14, 80469 München</p>`
-    : `<p>Hi ${b.first_name},</p><p>see you in an hour.</p>${fmtSummary(b, 'en')}<p>Fraunhofer Straße 14, 80469 Munich</p>`;
+    ? `<p>Hallo ${b.first_name},</p><p>wir sehen uns in einer Stunde.</p>${fmtSummary(b, 'de')}<p>Fraunhoferstraße 14, 80469 München</p>`
+    : `<p>Hi ${b.first_name},</p><p>see you in an hour.</p>${fmtSummary(b, 'en')}<p>Fraunhoferstraße 14, 80469 Munich</p>`;
   await send({ to: b.email, subject: isDe ? 'In einer Stunde | Isar Friseur' : 'In one hour | Isar Friseur', html: wrap(inner) });
 }
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Salon-side cancellation from the admin panel: names who cancelled and
 // carries their note to the customer. `b` uses the fmtSummary shape plus

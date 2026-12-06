@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useLang } from '../lib/i18n';
 import LangToggle from './LangToggle';
+import { SALON } from '../lib/salon';
 
 const LINKS = [
   { id: 'about', key: 'nav.about' },
@@ -27,7 +28,7 @@ export default function Nav() {
         paddingTop: 14, paddingBottom: 14, minHeight: 64,
       }}>
         <a href="/#top" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{
+          <span className="nav-logo" style={{
             fontFamily: 'var(--font-display)',
             fontWeight: 400, fontStyle: 'italic',
             fontSize: 28, letterSpacing: '0.01em',
@@ -38,8 +39,8 @@ export default function Nav() {
           {LINKS.map(l => (
             <a key={l.id} href={`/${l.id}`} style={{
               fontFamily: 'var(--font-body)',
-              fontSize: 12, fontWeight: 400,
-              letterSpacing: '0.22em',
+              fontSize: 13, fontWeight: 600,
+              letterSpacing: '0.1em',
               textTransform: 'uppercase',
               color: 'var(--fg)',
               transition: 'color 300ms var(--e-brand)',
@@ -51,9 +52,10 @@ export default function Nav() {
           <LangToggle/>
           <a href="/booking" className="btn">{t('nav.cta')}</a>
         </nav>
+        <a href="/booking" className="btn nav-book-compact" style={{ display: 'none', marginLeft: 'auto', padding: '10px 16px', minHeight: 44, alignItems: 'center' }}>{t('nav.cta')}</a>
         <button onClick={() => setOpen(!open)} className="nav-burger" aria-label="Menu" aria-expanded={open} aria-controls="mobile-menu" style={{
           display: 'none', background: 'transparent', border: 0,
-          color: 'var(--fg)', marginLeft: 'auto',
+          color: 'var(--fg)',
           width: 44, height: 44, alignItems: 'center', justifyContent: 'center',
         }}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -77,21 +79,25 @@ export default function Nav() {
           {LINKS.map(l => (
             <a key={l.id} href={`/${l.id}`} onClick={() => setOpen(false)} style={{
               display: 'flex', alignItems: 'center', minHeight: 56,
-              fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 400,
-              letterSpacing: '0.22em', color: 'var(--fg)', textTransform: 'uppercase',
+              fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600,
+              letterSpacing: '0.1em', color: 'var(--fg)', textTransform: 'uppercase',
               borderBottom: '1px solid var(--border)',
             }}>{t(l.key)}</a>
           ))}
           <div style={{ display: 'grid', gap: 16, marginTop: 20 }}>
             <div style={{ justifySelf: 'start' }}><LangToggle/></div>
             <a href="/booking" className="btn" style={{ textAlign: 'center' }}>{t('nav.cta')}</a>
+            <a href={SALON.phoneHref} className="btn-ghost" style={{ textAlign: 'center' }}>{t('nav.call')}</a>
           </div>
         </div>
       )}
       <style jsx>{`
         @media (max-width: 900px) {
+          :global(header .container) { gap: 10px !important; }
+          :global(.nav-logo) { font-size: 24px !important; }
           :global(.nav-links) { display: none !important; }
           :global(.nav-burger) { display: inline-flex !important; }
+          :global(.nav-book-compact) { display: inline-flex !important; }
         }
       `}</style>
     </header>

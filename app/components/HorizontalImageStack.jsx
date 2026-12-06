@@ -120,6 +120,9 @@ export default function HorizontalImageStack({
                     src={image.src}
                     alt={image.alt || `Image ${index + 1}`}
                     draggable={false}
+                    loading="lazy"
+                    decoding="async"
+                    width={360} height={360}
                     onError={(e) => { e.currentTarget.style.opacity = 0; }}
                     style={{
                       width: '100%', height: '100%',

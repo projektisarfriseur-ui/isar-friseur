@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useAdminT } from './i18n';
 
-export const METHODS = ['cash', 'card', 'voucher', 'other'];
+// Salon takes only cash and card. Older records may still show voucher/other.
+export const METHODS = ['cash', 'card'];
 export const METHOD_ICON = { cash: '💶', card: '💳', voucher: '🎁', other: '•' };
 
 export const formatEuro = (minor, locale) =>
@@ -109,7 +110,7 @@ export default function PaymentBox({ appt, onSaved }) {
       )}
       <div role="alert" style={{ color: '#ff8c66', fontSize: 13, marginTop: error ? 8 : 0 }}>{error}</div>
       <style>{`
-        .pay-methods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .pay-methods { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
         .pay-method { display: grid; justify-items: center; gap: 4px; min-height: 64px; padding: 8px 4px; border-radius: 10px;
           border: 1px solid rgba(255,255,255,0.2); background: transparent; color: var(--ghg-paper); font-size: 12px; font-weight: 600; cursor: pointer;
           transition: background 150ms var(--e-brand), border-color 150ms var(--e-brand); }

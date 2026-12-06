@@ -11,7 +11,7 @@ const COPY = {
     sections: [
       {
         h: 'Angaben gemäß § 5 TMG',
-        p: 'Isar Friseur\nInhaber: Burhan Kaya\nFraunhofer Straße 14\n80469 München\nDeutschland',
+        p: 'Isar Friseur\nInhaber: Burhan Kaya\nFraunhoferstraße 14\n80469 München\nDeutschland',
       },
       {
         h: 'Kontakt',
@@ -31,7 +31,7 @@ const COPY = {
       },
       {
         h: 'Verantwortlich für den Inhalt nach § 55 Abs. 2 RStV',
-        p: 'Burhan Kaya\nFraunhofer Straße 14\n80469 München',
+        p: 'Burhan Kaya\nFraunhoferstraße 14\n80469 München',
       },
       {
         h: 'EU-Streitschlichtung',
@@ -62,7 +62,7 @@ const COPY = {
     sections: [
       {
         h: 'Information pursuant to § 5 TMG',
-        p: 'Isar Friseur\nOwner: Burhan Kaya\nFraunhofer Straße 14\n80469 Munich\nGermany',
+        p: 'Isar Friseur\nOwner: Burhan Kaya\nFraunhoferstraße 14\n80469 Munich\nGermany',
       },
       {
         h: 'Contact',
@@ -82,7 +82,7 @@ const COPY = {
       },
       {
         h: 'Responsible for content pursuant to § 55 (2) RStV',
-        p: 'Burhan Kaya\nFraunhofer Straße 14\n80469 Munich, Germany',
+        p: 'Burhan Kaya\nFraunhoferstraße 14\n80469 Munich, Germany',
       },
       {
         h: 'EU Dispute Resolution',
@@ -117,12 +117,12 @@ export default function ImprintPage() {
       <Nav/>
       <main style={{ background: 'var(--ghg-ink)', minHeight: '100vh', paddingTop: 120, paddingBottom: 120 }}>
         <div className="container" style={{ maxWidth: 820 }}>
-          <div style={{ fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 12, letterSpacing: '0.24em', color: 'var(--ghg-copper)', textTransform: 'uppercase' }}>
+          <div style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13, letterSpacing: '0.1em', color: 'var(--ghg-copper)', textTransform: 'uppercase' }}>
             {c.eyebrow}
           </div>
           <h1 style={{
             fontFamily: 'var(--font-display)',
-            fontWeight: 300,
+            fontWeight: 400,
             fontSize: 'clamp(38px, 5.4vw, 68px)',
             letterSpacing: '0.005em',
             margin: '14px 0 24px',
@@ -132,7 +132,7 @@ export default function ImprintPage() {
           </h1>
           <div style={{ width: 64, height: 2, background: 'var(--ghg-copper)', marginBottom: 40 }}/>
 
-          <div style={{ color: 'var(--fg)', fontSize: 16, lineHeight: 1.75, fontWeight: 300 }}>
+          <div style={{ color: 'var(--fg)', fontSize: 16, lineHeight: 1.75, fontWeight: 400 }}>
             <p style={{ color: 'var(--fg-2)', fontSize: 14, marginBottom: 32 }}>{c.updated}</p>
 
             {c.sections.map((s) => (

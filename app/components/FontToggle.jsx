@@ -77,9 +77,9 @@ export default function FontToggle() {
           color: 'var(--fg)',
           padding: '6px 12px',
           fontFamily: 'var(--font-body)',
-          fontSize: 11,
+          fontSize: 13,
           fontWeight: 500,
-          letterSpacing: '0.22em',
+          letterSpacing: '0.1em',
           textTransform: 'uppercase',
           cursor: 'pointer',
         }}

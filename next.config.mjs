@@ -9,6 +9,11 @@ const nextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // Brief 2.7: Haji and Sascha left the team; old profile links go to /team.
+  async redirects() {
+    return [
+    ];
+  },
   // Old .jpg team photo paths (e.g. stored in DB before migration 0005) -> .webp
   async rewrites() {
     return [

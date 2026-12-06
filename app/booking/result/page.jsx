@@ -17,7 +17,7 @@ export default async function ResultPage({ searchParams }) {
       <Nav/>
       <main style={{ minHeight: '60vh', padding: '120px 0', background: 'var(--ghg-ink)', textAlign: 'center' }}>
         <div className="container">
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, letterSpacing: '0.18em', color: 'var(--ghg-copper)' }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, letterSpacing: '0.1em', color: 'var(--ghg-copper)' }}>
             {status === 'confirmed' ? 'BESTÄTIGT' : status === 'cancelled' ? 'STORNIERT' : ''}
           </div>
           <h1 className="section-heading" style={{ marginTop: 18, fontSize: 36 }}>{msg.de}</h1>
