@@ -1,11 +1,21 @@
 'use client';
 import { useState } from 'react';
 import Eyebrow from './Eyebrow';
+import OpenStatus from './OpenStatus';
 import { useLang } from '../lib/i18n';
+import { SALON } from '../lib/salon';
+
+const label = {
+  fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13, letterSpacing: '0.1em',
+  color: 'var(--fg-2)', marginBottom: 14, textTransform: 'uppercase',
+};
+const block = { marginTop: 32, borderTop: '1px solid var(--border)', paddingTop: 26 };
 
 export default function Location() {
   const { t } = useLang();
-  const [mapActive, setMapActive] = useState(false);
+  // DSGVO (brief 1.4): Google Maps loads only after an explicit click.
+  const [mapLoaded, setMapLoaded] = useState(false);
+
   return (
     <section id="location" style={{ background: 'var(--ghg-graphite)', padding: '120px 0' }}>
       <div className="container">
@@ -20,63 +30,76 @@ export default function Location() {
             <h2 className="section-heading">{t('loc.heading')}</h2>
             <div className="copper-rule"/>
 
-            <div style={{ marginTop: 40 }}>
-              <div style={{
-                fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 14, letterSpacing: '0.22em',
-                color: 'var(--ghg-copper)', marginBottom: 14, textTransform: 'uppercase',
-              }}>{t('loc.salon')}</div>
-
-              <div style={{ fontSize: 19, lineHeight: 1.6, whiteSpace: 'pre-line', color: 'var(--fg)', fontWeight: 300 }}>
+            <div style={{ marginTop: 36 }}>
+              <div style={{ ...label, color: 'var(--ghg-copper)' }}>{t('loc.salon')}</div>
+              <div style={{ fontSize: 19, lineHeight: 1.6, whiteSpace: 'pre-line', color: 'var(--fg)' }}>
                 {t('loc.address')}
               </div>
+              <div style={{ marginTop: 12, fontSize: 16, color: 'var(--fg-2)' }}>{t('loc.transit')}</div>
+              {t('loc.parking') && <div style={{ marginTop: 6, fontSize: 16, color: 'var(--fg-2)' }}>{t('loc.parking')}</div>}
+              {t('loc.access') && <div style={{ marginTop: 6, fontSize: 16, color: 'var(--fg-2)' }}>{t('loc.access')}</div>}
             </div>
 
-            <div style={{ marginTop: 36, borderTop: '1px solid var(--border)', paddingTop: 28 }}>
-              <div style={{ fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 12, letterSpacing: '0.26em', color: 'var(--fg-2)', marginBottom: 16 }}>{t('loc.hours')}</div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15 }}>
+            <div style={block}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
+                <div style={{ ...label, marginBottom: 0 }}>{t('loc.hours')}</div>
+                <OpenStatus/>
+              </div>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
                 <tbody>
-                  <tr><td style={{ padding: '9px 0', color: 'var(--fg-2)' }}>{t('loc.mf')}</td><td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>09:00 - 19:00</td></tr>
-                  <tr><td style={{ padding: '9px 0', color: 'var(--fg-2)' }}>{t('loc.sa')}</td><td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>09:00 - 17:00</td></tr>
-                  <tr><td style={{ padding: '9px 0', color: 'var(--fg-2)' }}>{t('loc.su')}</td><td style={{ textAlign: 'right', color: 'var(--fg-3)' }}>{t('loc.closed')}</td></tr>
+                  <tr><td style={{ padding: '9px 0', color: 'var(--fg-2)' }}>{t('loc.mf')}</td><td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>09:00 – 19:00</td></tr>
+                  <tr><td style={{ padding: '9px 0', color: 'var(--fg-2)' }}>{t('loc.sa')}</td><td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>09:00 – 17:00</td></tr>
+                  <tr><td style={{ padding: '9px 0', color: 'var(--fg-2)' }}>{t('loc.su')}</td><td style={{ textAlign: 'right', color: 'var(--fg-2)' }}>{t('loc.closed')}</td></tr>
                 </tbody>
               </table>
+              <div style={{ marginTop: 8, fontSize: 14, color: 'var(--fg-2)' }}>{t('loc.holidays')}</div>
             </div>
 
-            <div style={{ marginTop: 36, borderTop: '1px solid var(--border)', paddingTop: 28 }}>
-              <div style={{ fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 12, letterSpacing: '0.26em', color: 'var(--fg-2)', marginBottom: 14 }}>{t('loc.contact')}</div>
-              <a href="tel:+498980039037" style={{ display: 'block', fontSize: 22, fontWeight: 400, marginBottom: 8, letterSpacing: '0.02em' }}>089 800 39 037</a>
+            <div style={block}>
+              <div style={label}>{t('loc.payment')}</div>
+              <div style={{ fontSize: 16 }}>{t('loc.paymentText')}</div>
+            </div>
+
+            <div style={block}>
+              <div style={label}>{t('loc.contact')}</div>
+              <a href={SALON.phoneHref} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 22, fontWeight: 500 }}>{SALON.phone}</a>
             </div>
           </div>
 
-          <div
-            className="loc-map"
-            onClick={() => setMapActive(true)}
-            onMouseLeave={() => setMapActive(false)}
-            style={{ position: 'relative', minHeight: 560, background: 'var(--ghg-ink)', cursor: mapActive ? 'grab' : 'pointer', alignSelf: 'stretch' }}
-          >
-            <iframe
-              src="https://www.google.com/maps?q=Fraunhofer+Stra%C3%9Fe+14,+80469+M%C3%BCnchen&z=15&output=embed"
-              title="Isar Friseur, Fraunhofer Straße 14"
-              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, pointerEvents: mapActive ? 'auto' : 'none' }}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-            {!mapActive && (
-              <div style={{
-                position: 'absolute', inset: 0,
-                display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-                padding: 16, pointerEvents: 'none',
-              }}>
+          <div className="loc-map" style={{ position: 'relative', minHeight: 560, background: 'var(--ghg-ink)', alignSelf: 'stretch' }}>
+            {mapLoaded ? (
+              <iframe
+                src={SALON.mapsEmbed}
+                title="Isar Friseur, Fraunhoferstraße 14"
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            ) : (
+              <>
+                <img
+                  src="/location/map.webp"
+                  alt={t('loc.mapAlt')}
+                  width={1200} height={900}
+                  loading="lazy"
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                />
                 <div style={{
-                  fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 11, letterSpacing: '0.24em',
-                  color: 'var(--ghg-paper)', background: 'rgba(0,0,0,0.6)', padding: '8px 14px',
-                  textTransform: 'uppercase',
+                  position: 'absolute', left: 0, right: 0, bottom: 0,
+                  padding: '20px 20px 40px',
+                  background: 'linear-gradient(to top, rgba(15,13,12,0.92), rgba(15,13,12,0))',
+                  display: 'grid', gap: 10, justifyItems: 'center', textAlign: 'center',
                 }}>
-                  {t('loc.mapHint')}
+                  <button type="button" className="btn" onClick={() => setMapLoaded(true)}>{t('loc.mapLoad')}</button>
+                  <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.85)' }}>{t('loc.mapNote')}</div>
                 </div>
-              </div>
+              </>
             )}
           </div>
+        </div>
+        <div className="loc-open-link" style={{ marginTop: 16, textAlign: 'right' }}>
+          <a href={SALON.mapsLink} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 15, textDecoration: 'underline', textUnderlineOffset: 4 }}>
+            {t('loc.mapOpen')} ↗
+          </a>
         </div>
       </div>
       <style>{`
@@ -85,8 +108,8 @@ export default function Location() {
             grid-template-columns: 1fr !important;
             gap: 32px !important;
           }
-          .loc-map { min-height: 320px !important; }
-          .loc-left td { font-size: 16px; }
+          .loc-map { min-height: 340px !important; }
+          .loc-open-link { text-align: left !important; }
         }
       `}</style>
     </section>

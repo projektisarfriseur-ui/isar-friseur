@@ -7,8 +7,8 @@ import { useAdminT } from './i18n';
 import { METHOD_ICON, formatEuro } from './PaymentBox';
 
 const STATUS_COLOR = {
-  pending_approval: '#f7b955', confirmed: '#7bd178', arrived: '#4fd1c5',
-  completed: '#6aa6ff', no_show: '#9aa0a6', cancelled: '#ff8c66',
+  pending_approval: '#f7b955', confirmed: '#6aa6ff', arrived: '#4fd1c5',
+  completed: '#3FB37F', no_show: '#9aa0a6', cancelled: '#ff8c66',
 };
 
 export default function HistoryPanel({ refreshKey, onDeleted }) {

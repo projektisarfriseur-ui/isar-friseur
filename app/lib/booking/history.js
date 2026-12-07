@@ -3,7 +3,8 @@
 import { pool, withTransaction } from '../db';
 import { BookingError } from './engine';
 
-export const PAYMENT_METHODS = ['cash', 'card', 'voucher', 'other'];
+// New payments: cash or card only (the DB still accepts old voucher/other rows).
+export const PAYMENT_METHODS = ['cash', 'card'];
 
 // owner/admin: any appointment; hairdresser: only appointments with their item.
 function canSee(session, params) {

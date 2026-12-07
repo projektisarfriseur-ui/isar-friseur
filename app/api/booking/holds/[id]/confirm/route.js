@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { confirmHold } from '../../../../../lib/booking/service';
 import { guestSession, errorResponse, assertSameOrigin } from '../../../../../lib/booking/http';
 import { BookingError } from '../../../../../lib/booking/engine';
+import { sendBookingConfirmation } from '../../../../../lib/booking/notify';
 
 // POST /api/booking/holds/:id/confirm  (header: Idempotency-Key)
 export async function POST(req, { params }) {
@@ -19,6 +20,8 @@ export async function POST(req, { params }) {
       customer: body,
       lang: body.lang,
     });
+    // Thank-you mail goes out after the response; the outbox row keeps the outcome.
+    if (result?.reference) after(() => sendBookingConfirmation(result.reference).catch(e => console.error('[notify]', e?.message)));
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     return errorResponse(err);

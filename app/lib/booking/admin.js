@@ -21,7 +21,9 @@ function scope(session, staffFilter, params) {
 const APPT_COLUMNS = `
   a.id, a.reference, a.status, a.source, a.version, a.starts_at, a.ends_at,
   a.total_price_minor, a.price_is_estimate, a.currency, a.customer_message, a.no_email_reason,
-  a.cancel_reason, a.created_at,
+  a.cancel_reason, a.created_at, a.customer_confirmed_at,
+  exists (select 1 from booking.appointment_events e
+           where e.appointment_id = a.id and e.action = 'cancelled' and e.actor_kind = 'customer') as cancelled_by_customer,
   c.first_name, c.last_name, c.phone, c.email,
   (select coalesce(json_agg(json_build_object(
             'seq', i.seq, 'name_de', i.name_de, 'name_en', i.name_en, 'staff_id', i.staff_id,
@@ -83,13 +85,17 @@ export async function changeStatus(session, id, { status, version, reason, notif
   const result = await withTransaction(async (db) => {
     const params = [id];
     const { rows: [appt] } = await db.query(`
-      select a.id, a.status, a.version, c.email
+      select a.id, a.status, a.version, a.starts_at, c.email
         from booking.appointments a join booking.customers c on c.id = a.customer_id
        where a.id = $1 and ${scope(session, null, params)}
        for update of a`, params);
     if (!appt) throw new BookingError('not_found', 404);
     if (Number(version) !== appt.version) throw new BookingError('stale_version', 409, { current: appt.version });
     if (!TRANSITIONS[appt.status].includes(status)) throw new BookingError('invalid_transition', 422, { from: appt.status, to: status });
+    // Arrived / no-show / done make sense only once the appointment has started.
+    if (['arrived', 'no_show', 'completed'].includes(status) && new Date(appt.starts_at).getTime() > Date.now()) {
+      throw new BookingError('not_started', 422);
+    }
     const key = `${appt.status}>${status}`;
     if ((ADMIN_ONLY.has(status) || CORRECTIONS.has(key)) && !session.isAdmin) throw new BookingError('forbidden', 403);
     if ((status === 'cancelled' || CORRECTIONS.has(key)) && !cleanReason) throw new BookingError('reason_required', 422);

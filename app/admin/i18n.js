@@ -62,6 +62,8 @@ const DICT = {
     'status.completed': 'Erledigt',
     'status.no_show': 'Nicht erschienen',
     'status.cancelled': 'Storniert',
+    'status.cancelledByCustomer': 'Vom Kunden abgesagt',
+    'appt.customerConfirmed': 'Kunde hat bestätigt ✓',
 
     'act.confirm': 'Bestätigen',
     'act.arrived': 'Angekommen',
@@ -242,6 +244,8 @@ const DICT = {
     'status.completed': 'Done',
     'status.no_show': 'No-show',
     'status.cancelled': 'Cancelled',
+    'status.cancelledByCustomer': 'Cancelled by customer',
+    'appt.customerConfirmed': 'Customer confirmed ✓',
 
     'act.confirm': 'Confirm',
     'act.arrived': 'Arrived',

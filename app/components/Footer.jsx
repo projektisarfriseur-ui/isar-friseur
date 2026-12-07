@@ -1,49 +1,64 @@
 'use client';
 import { useLang } from '../lib/i18n';
+import OpenStatus from './OpenStatus';
+import { SALON } from '../lib/salon';
+
+const heading = {
+  fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13, letterSpacing: '0.1em',
+  color: 'var(--ghg-copper)', marginBottom: 14, textTransform: 'uppercase',
+};
+const text = { fontSize: 16, color: 'var(--fg-2)', lineHeight: 1.7 };
+const tap = { display: 'inline-flex', alignItems: 'center', minHeight: 44 };
 
 export default function Footer() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   return (
     <footer style={{ background: 'var(--ghg-ink)', borderTop: '1px solid var(--border)' }}>
       <div className="copper-divider"/>
       <div className="container" style={{ paddingTop: 60, paddingBottom: 40 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 40 }} className="foot-grid">
           <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 34, letterSpacing: '0.005em' }}>Isar Friseur</div>
-            <p style={{ marginTop: 14, fontSize: 14, color: 'var(--fg-2)', maxWidth: 320, fontWeight: 300 }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 34 }}>Isar Friseur</div>
+            <p style={{ ...text, marginTop: 14, maxWidth: 320 }}>
               {t('foot.tagline')}
             </p>
           </div>
           <div>
-            <div style={{ fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 12, letterSpacing: '0.22em', color: 'var(--ghg-copper)', marginBottom: 14 }}>{t('foot.salon')}</div>
-            <p style={{ fontSize: 14, color: 'var(--fg-2)', lineHeight: 1.7, fontWeight: 300 }}>
-              Fraunhofer Str. 14<br/>
-              80469 München
+            <div style={heading}>{t('foot.salon')}</div>
+            <p style={text}>
+              {SALON.street}<br/>
+              {SALON.zip} {SALON.city[lang] || SALON.city.de}
             </p>
+            <p style={{ ...text, marginTop: 8 }}>{t('foot.payment')}</p>
           </div>
           <div>
-            <div style={{ fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 12, letterSpacing: '0.22em', color: 'var(--ghg-copper)', marginBottom: 14 }}>{t('foot.hours')}</div>
-            <p style={{ fontSize: 14, color: 'var(--fg-2)', lineHeight: 1.7, whiteSpace: 'pre-line', fontWeight: 300 }}>
+            <div style={heading}>{t('foot.hours')}</div>
+            <div style={{ marginBottom: 10 }}><OpenStatus/></div>
+            <p style={{ ...text, whiteSpace: 'pre-line' }}>
               {t('foot.hoursLines')}
             </p>
           </div>
           <div>
-            <div style={{ fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 12, letterSpacing: '0.22em', color: 'var(--ghg-copper)', marginBottom: 14 }}>{t('foot.contact')}</div>
-            <p style={{ fontSize: 14, color: 'var(--fg-2)', lineHeight: 1.9, fontWeight: 300 }}>
-              <a href="tel:+498980039037">089 800 39 037</a><br/>
-              <a href="/contact">{t('nav.contact')}</a>
-            </p>
+            <div style={heading}>{t('foot.contact')}</div>
+            <div style={{ display: 'grid', justifyItems: 'start', fontSize: 16 }}>
+              <a href={SALON.phoneHref} style={tap}>{SALON.phone}</a>
+              <a href="/contact" style={tap}>{t('nav.contact')}</a>
+              <a href="/booking" style={tap}>{t('cta.book')}</a>
+            </div>
           </div>
         </div>
         <div style={{
-          marginTop: 50, paddingTop: 22,
+          marginTop: 50, paddingTop: 12,
           borderTop: '1px solid var(--border)',
-          display: 'flex', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap',
-          fontSize: 12, letterSpacing: '0.22em', color: 'var(--fg-3)',
-          fontFamily: 'var(--font-body)', fontWeight: 400, textTransform: 'uppercase',
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap',
+          fontSize: 13, letterSpacing: '0.1em', color: 'var(--fg-3)',
+          fontFamily: 'var(--font-body)', fontWeight: 600, textTransform: 'uppercase',
         }}>
           <span>© {new Date().getFullYear()} ISAR FRISEUR, MÜNCHEN</span>
-          <span style={{ display: 'inline-flex', gap: 24 }}><a href="/imprint">{t('foot.imprint')}</a><a href="/privacy">{t('foot.privacy')}</a></span>
+          <span style={{ display: 'inline-flex', gap: 24 }}>
+            <a href="/imprint" style={tap}>{t('foot.imprint')}</a>
+            <a href="/privacy" style={tap}>{t('foot.privacy')}</a>
+          </span>
         </div>
       </div>
       <style>{`
@@ -51,7 +66,9 @@ export default function Footer() {
           .foot-grid { grid-template-columns: 1fr 1fr !important; }
         }
         @media (max-width: 560px) {
-          .foot-grid { grid-template-columns: 1fr !important; }
+          .foot-grid { grid-template-columns: 1fr 1fr !important; gap: 28px 20px !important; }
+          .foot-grid > div:first-child { grid-column: 1 / -1; }
+          .foot-grid > div:last-child { grid-column: 1 / -1; }
         }
       `}</style>
     </footer>

@@ -23,8 +23,8 @@ export default function StylistView({ person, images }) {
     <main style={{ background: 'var(--ghg-ink)', minHeight: '100vh', paddingTop: 120, paddingBottom: 120 }}>
       <div className="container">
         <Link href={backHref} style={{
-          fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 12,
-          letterSpacing: '0.24em', color: 'var(--ghg-copper)',
+          fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13,
+          letterSpacing: '0.1em', color: 'var(--ghg-copper)',
           textTransform: 'uppercase', textDecoration: 'none',
         }}>
           ← {backLabel}
@@ -42,26 +42,26 @@ export default function StylistView({ person, images }) {
           }}>
             {person.photo ? (
               <img src={person.photo} alt={person.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>
-            ) : person.name[0]}
+            ) : <span style={{ fontSize: 36, fontStyle: 'italic', fontWeight: 400 }}>Coming soon</span>}
           </div>
           <div>
             <div style={{
-              fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 12,
-              letterSpacing: '0.24em', color: 'var(--ghg-copper)', textTransform: 'uppercase',
+              fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13,
+              letterSpacing: '0.1em', color: 'var(--ghg-copper)', textTransform: 'uppercase',
             }}>{role}</div>
             <h1 style={{
-              fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 76,
+              fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 76,
               letterSpacing: '0.005em', margin: '12px 0 18px', lineHeight: 1,
             }}>{person.name}</h1>
             <div style={{ width: 64, height: 2, background: 'var(--ghg-copper)', marginBottom: 24 }}/>
             <p style={{
               fontSize: 18, lineHeight: 1.75, color: 'var(--fg)',
-              margin: 0, maxWidth: 560, fontWeight: 300,
+              margin: 0, maxWidth: 560, fontWeight: 400,
             }}>{bio}</p>
             <div style={{
               marginTop: 28,
-              fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 12,
-              letterSpacing: '0.22em', color: 'var(--fg-2)', textTransform: 'uppercase',
+              fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13,
+              letterSpacing: '0.1em', color: 'var(--fg-2)', textTransform: 'uppercase',
             }}>
               {lang === 'de' ? 'Galerie' : 'Gallery'}
             </div>

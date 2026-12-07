@@ -14,9 +14,9 @@ import HistoryPanel from './HistoryPanel';
 
 const STATUS = {
   pending_approval: { color: '#f7b955' },
-  confirmed: { color: '#7bd178' },
+  confirmed: { color: '#6aa6ff' },
   arrived: { color: '#4fd1c5' },
-  completed: { color: '#6aa6ff' },
+  completed: { color: '#3FB37F' }, // Done = the whole card turns green
   no_show: { color: '#9aa0a6' },
   cancelled: { color: '#ff8c66' },
 };
@@ -24,6 +24,8 @@ const STATUS = {
 // One accent per stylist so the boss can tell calendars apart at a glance.
 // Muted, earthy tones that sit with the dark ink + copper admin palette.
 const STAFF_COLORS = ['#c98a68', '#8fa3bf', '#9bb08f', '#d4b98c', '#b39bbf', '#86aaa6', '#c9959f', '#a8a77e'];
+
+const AFTER_START = new Set(['arrived', 'no_show', 'completed']);
 
 const NEXT_ACTIONS = {
   pending_approval: [['confirmed', 'act.confirm', true]],
@@ -85,7 +87,7 @@ export default function AdminCalendarPage() {
       success(appointments.map(a => {
         const staffId = a.items[0]?.staff_id;
         const meta = STATUS[a.status] || STATUS.confirmed;
-        const accent = view?.user?.isAdmin ? colorOf(staffId) : meta.color;
+        const accent = a.status === 'completed' ? STATUS.completed.color : (view?.user?.isAdmin ? colorOf(staffId) : meta.color);
         const dim = a.status === 'cancelled' || a.status === 'no_show';
         return {
           id: a.id,
@@ -244,6 +246,11 @@ function StaffSelect({ staff, value, onChange, colorOf, t }) {
 }
 
 
+// "Vom Kunden abgesagt" when the customer cancelled via the e-mail link.
+const statusText = (appt, t) =>
+  appt.status === 'cancelled' && appt.cancelled_by_customer ? t('status.cancelledByCustomer') : t(`status.${appt.status}`);
+const customerConfirmed = (appt) => appt.status === 'confirmed' && Boolean(appt.customer_confirmed_at);
+
 function renderEvent(arg, isBoss, nameOf, t, lang) {
   const { appt, staffId } = arg.event.extendedProps;
   const meta = STATUS[appt.status];
@@ -261,7 +268,7 @@ function renderEvent(arg, isBoss, nameOf, t, lang) {
           <span>{from}</span>{to && <> - <span>{to}</span></>}
         </span>
         <span className="cal-evt-wstatus">
-          {done ? '✓ ' : ''}{t(`status.${appt.status}`)}
+          {done ? '✓ ' : ''}{customerConfirmed(appt) ? t('appt.customerConfirmed') : statusText(appt, t)}
           {pay && <span className="cal-evt-wpay">, {METHOD_ICON[pay]} {t(`pay.method.${pay}`)}</span>}
         </span>
       </div>
@@ -269,11 +276,13 @@ function renderEvent(arg, isBoss, nameOf, t, lang) {
   }
   const minutes = arg.event.end ? (arg.event.end - arg.event.start) / 60000 : 60;
   const short = arg.view.type.startsWith('timeGrid') && minutes < 35;
-  const status = appt.status !== 'confirmed' && (
+  const status = appt.status !== 'confirmed' ? (
     <span className="cal-evt-status">
       <span style={{ width: 7, height: 7, borderRadius: '50%', background: meta?.color }} />
-      {t(`status.${appt.status}`)}
+      {statusText(appt, t)}
     </span>
+  ) : customerConfirmed(appt) && (
+    <span className="cal-evt-status" style={{ color: '#3FB37F' }}>{t('appt.customerConfirmed')}</span>
   );
   const sub = (
     <div className="cal-evt-sub">
@@ -379,7 +388,12 @@ function AppointmentModal({ id, me, nameOf, actorName, onClose, onChanged }) {
   }
 
   const meta = appt ? STATUS[appt.status] : null;
-  const actions = appt ? (NEXT_ACTIONS[appt.status] || []).filter(([, , adminOnly]) => !adminOnly || me.user.isAdmin) : [];
+  // Arrived / no-show / done only once the appointment has started (a client
+  // booked for next week cannot have "not shown up" yet).
+  const started = appt ? new Date(appt.starts_at).getTime() <= Date.now() : false;
+  const actions = appt ? (NEXT_ACTIONS[appt.status] || [])
+    .filter(([, , adminOnly]) => !adminOnly || me.user.isAdmin)
+    .filter(([status]) => started || !AFTER_START.has(status)) : [];
   const fmt = (iso, opts) => new Date(iso).toLocaleString(locale, { timeZone: me.timezone, ...opts });
 
   return (
@@ -394,8 +408,11 @@ function AppointmentModal({ id, me, nameOf, actorName, onClose, onChanged }) {
               </h2>
               {meta && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: meta.color }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: meta.color }} />{t(`status.${appt.status}`)}, #{appt.reference}
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: meta.color }} />{statusText(appt, t)}, #{appt.reference}
                 </span>
+              )}
+              {appt && customerConfirmed(appt) && (
+                <div style={{ marginTop: 6, fontSize: 13, fontWeight: 600, color: '#3FB37F' }}>{t('appt.customerConfirmed')}</div>
               )}
             </div>
             <button ref={closeRef} className="cal-x" onClick={onClose} aria-label={t('common.close')}>×</button>
