@@ -83,7 +83,7 @@ export const PEOPLE = [
     slug: 'sascha',
     name: 'Sascha',
     role: { de: 'Team', en: 'Team' },
-    photo: null,
+    photo: '/team/sascha.webp',
     bio: {
       de: 'Empfang, Termine, Kaffee. Wer anruft oder reinkommt, landet meist zuerst bei Sascha. Mit einem freundlichen Wort, einem guten Gedächtnis für Namen und Lieblingsschnitte und einem klaren Überblick über den Tag. Sascha hält den Salon in ruhigem Rhythmus, damit das Team sich ganz auf das Haar konzentrieren kann.',
       en: 'Reception, bookings, coffee. Most callers and walk-ins meet Sascha first. With a friendly word, a sharp memory for names and favourite cuts, and a clear overview of the whole day. Sascha keeps the salon in a calm rhythm so that the team can focus fully on the hair in front of them.',
@@ -94,7 +94,7 @@ export const PEOPLE = [
     slug: 'dezho',
     name: 'Dezho',
     role: { de: 'Team', en: 'Team' },
-    photo: '/team/dezho.webp',
+    photo: null,
     bio: {
       de: 'Dezho schneidet vor allem Herren. Saubere Übergänge, kurze Konturen und klassische Schnitte, die auch nach drei Wochen noch gut aussehen. Vor dem Schnitt fragt Dezho kurz nach, wie du dein Haar im Alltag trägst, damit es zu Hause genauso sitzt wie im Salon.',
       en: 'Dezho mostly cuts men\'s hair. Clean fades, short contours and classic cuts that still look good three weeks later. Before starting, Dezho asks how you wear your hair day to day, so it sits just as well at home as it does in the salon.',

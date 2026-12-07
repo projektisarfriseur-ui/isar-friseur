@@ -42,8 +42,7 @@ export default function Footer() {
             <div style={heading}>{t('foot.contact')}</div>
             <div style={{ display: 'grid', justifyItems: 'start', fontSize: 16 }}>
               <a href={SALON.phoneHref} style={tap}>{SALON.phone}</a>
-              <a href="/contact" style={tap}>{t('nav.contact')}</a>
-              <a href="/booking" style={tap}>{t('cta.book')}</a>
+              <a href={`mailto:${SALON.email}`} style={tap}>{SALON.email}</a>
             </div>
           </div>
         </div>

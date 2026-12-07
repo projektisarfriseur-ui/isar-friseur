@@ -62,18 +62,16 @@ export default function Hero() {
             {t('hero.title1')}<br/>
             <em style={{ fontStyle: 'italic', fontWeight: 400, color: 'rgba(255,255,255,0.9)' }}>{t('hero.title2')}</em>
           </h1>
-          <div className="hero-address" style={{
-            marginTop: 24,
-            fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 16,
-            color: 'rgba(255,255,255,0.85)',
-          }}>{t('hero.address')}</div>
-
-          <div style={{ marginTop: 18, display: 'grid', gap: 10, justifyItems: 'start' }}>
+          {/* One quiet meta row: status + review proof. Address lives in Location + footer. */}
+          <div className="hero-meta" style={{
+            marginTop: 26, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 18px',
+          }}>
             <OpenStatus/>
-            <ReviewBadge/>
+            <span className="hero-meta-div" aria-hidden="true"/>
+            <ReviewBadge compact/>
           </div>
 
-          <div className="hero-ctas" style={{ marginTop: 30, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          <div className="hero-ctas" style={{ marginTop: 34, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
             <a href="/booking" className="btn">{t('hero.bookBtn')}</a>
             <a href="#services" className="btn-ghost">{t('hero.pricesBtn')}</a>
           </div>
@@ -94,13 +92,19 @@ export default function Hero() {
         @media (prefers-reduced-motion: reduce) {
           .hero-photo-1 { animation: none; opacity: 0; }
         }
+        .hero-meta-div { width: 1px; height: 18px; background: rgba(255,255,255,0.3); }
         @media (max-width: 760px) {
-          .hero { min-height: 640px !important; }
-          .hero-inner { align-items: flex-end !important; padding-bottom: 48px !important; }
+          .hero-meta-div { display: none; }
+          .hero { height: calc(100svh - 64px) !important; max-height: calc(100svh - 64px) !important; min-height: 560px !important; }
+          .hero-inner { align-items: flex-end !important; padding-bottom: 36px !important; }
+          .hero-content { padding-top: 0 !important; }
+          .hero-eyebrow { font-size: 11px !important; letter-spacing: 0.08em !important; margin-bottom: 16px !important; }
           .hero-eyebrow > span { display: none; }
+          .hero-meta { margin-top: 20px !important; gap: 6px 14px !important; }
           .hero-fade { background: linear-gradient(to top, rgba(15,13,12,0.96) 0%, rgba(15,13,12,0.78) 50%, rgba(15,13,12,0.35) 100%) !important; }
-          .hero-ctas { display: grid !important; grid-template-columns: 1fr; width: 100%; max-width: 360px; }
-          .hero-ctas a { text-align: center; }
+          /* Both buttons side by side, so "Preisliste" is above the fold too */
+          .hero-ctas { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px !important; margin-top: 24px !important; width: 100%; }
+          .hero-ctas a { text-align: center; padding-left: 10px; padding-right: 10px; display: flex; align-items: center; justify-content: center; }
         }
       `}</style>
     </section>

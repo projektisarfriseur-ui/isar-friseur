@@ -17,7 +17,6 @@ const DICT = {
     'hero.eyebrow': 'FRISEUR & BARBER IN MÜNCHEN-ISARVORSTADT',
     'hero.title1': 'Dein Salon',
     'hero.title2': 'Isar Friseur',
-    'hero.address': 'Fraunhoferstraße 14, 80469 München',
     'hero.bookBtn': 'Termin buchen',
     'hero.pricesBtn': 'Preisliste',
 
@@ -110,7 +109,6 @@ const DICT = {
     'hero.eyebrow': 'HAIR SALON & BARBER IN MUNICH-ISARVORSTADT',
     'hero.title1': 'Your salon',
     'hero.title2': 'Isar Friseur',
-    'hero.address': 'Fraunhoferstraße 14, 80469 Munich',
     'hero.bookBtn': 'Book appointment',
     'hero.pricesBtn': 'Price list',
 

@@ -10,6 +10,9 @@ export const SALON = {
   district: 'Ludwigsvorstadt-Isarvorstadt',
   phone: '089 800 39 037',
   phoneHref: 'tel:+498980039037',
+  // TODO [OPEN]: placeholder – replace with the salon's real address once the owner confirms it
+  // (same address as the booking-email sender, see owner questionnaire point 6).
+  email: 'info@isar-friseur.de',
   instagram: 'https://www.instagram.com/isar_friseur',
   mapsLink: 'https://www.google.com/maps/search/?api=1&query=Isar+Friseur+Fraunhoferstra%C3%9Fe+14+80469+M%C3%BCnchen',
   mapsEmbed: 'https://www.google.com/maps?q=Fraunhoferstra%C3%9Fe+14,+80469+M%C3%BCnchen&z=15&output=embed',

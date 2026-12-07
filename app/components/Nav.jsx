@@ -91,13 +91,20 @@ export default function Nav() {
           </div>
         </div>
       )}
-      <style jsx>{`
+      {/* Plain <style> (not styled-jsx): it is in the server HTML, so phones never
+          flash the desktop links before hydration. */}
+      <style>{`
+        .nav-logo, .nav-book-compact { white-space: nowrap; }
         @media (max-width: 900px) {
-          :global(header .container) { gap: 10px !important; }
-          :global(.nav-logo) { font-size: 24px !important; }
-          :global(.nav-links) { display: none !important; }
-          :global(.nav-burger) { display: inline-flex !important; }
-          :global(.nav-book-compact) { display: inline-flex !important; }
+          header .container { gap: 10px !important; }
+          .nav-logo { font-size: 24px !important; }
+          .nav-links { display: none !important; }
+          .nav-burger { display: inline-flex !important; }
+          .nav-book-compact { display: inline-flex !important; }
+        }
+        @media (max-width: 380px) {
+          .nav-logo { font-size: 22px !important; }
+          .nav-book-compact { padding: 10px 12px !important; letter-spacing: 0.06em !important; }
         }
       `}</style>
     </header>
