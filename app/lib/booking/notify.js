@@ -131,11 +131,13 @@ export async function render(template, a) {
            ${summary(d)}
            <p>${btn(googleCalendarUrl(a), 'Add to Google Calendar')}${btn(ROUTE_URL, 'Directions', false)}</p>
            <p>The day before, we will send you a short reminder.</p>
+           <p>Free cancellation up to 24 hours before your appointment – ideally by phone on 089 800 39 037, or via the link below.</p>
            <p style="${small}">Can't make it? <a href="${cancelUrl}" style="color:${BRAND};">Cancel appointment</a> · Booking no. ${esc(a.reference)}</p>`
         : `<p>Hallo ${name},</p><p>danke für deine Buchung. Dein Termin ist bestätigt.</p>
            ${summary(d)}
            <p>${btn(googleCalendarUrl(a), 'In Google Kalender eintragen')}${btn(ROUTE_URL, 'Route planen', false)}</p>
            <p>Einen Tag vorher schicken wir dir eine kurze Erinnerung.</p>
+           <p>Kostenlose Stornierung bis 24 Stunden vor dem Termin – am besten telefonisch unter 089 800 39 037 oder über den Link unten.</p>
            <p style="${small}">Du kannst nicht kommen? <a href="${cancelUrl}" style="color:${BRAND};">Termin absagen</a> · Buchungsnr. ${esc(a.reference)}</p>`),
     };
   }
@@ -162,7 +164,7 @@ export async function render(template, a) {
            <p>${btn(`${site}/booking`, 'Book a new appointment')}</p>`
         : `<p>Hallo ${name},</p><p>du hast deinen Termin abgesagt. Die Zeit ist jetzt wieder frei.</p>
            ${summary(d)}
-           <p>${btn(`${site}/booking`, 'Neuen Termin buchen')}</p>`),
+           <p>${btn(`${site}/booking`, 'Termin buchen')}</p>`),
     };
   }
   return null;

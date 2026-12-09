@@ -27,6 +27,7 @@ export default function Footer() {
             <div style={heading}>{t('foot.salon')}</div>
             <p style={text}>
               {SALON.street}<br/>
+              {SALON.street2}<br/>
               {SALON.zip} {SALON.city[lang] || SALON.city.de}
             </p>
             <p style={{ ...text, marginTop: 8 }}>{t('foot.payment')}</p>

@@ -40,8 +40,9 @@ export default function Nav() {
             <a key={l.id} href={`/${l.id}`} style={{
               fontFamily: 'var(--font-body)',
               fontSize: 13, fontWeight: 600,
-              letterSpacing: '0.1em',
-              textTransform: 'uppercase',
+              // Owner request: "Kontakt" in normal case, not capitals.
+              letterSpacing: l.id === 'contact' ? '0.02em' : '0.1em',
+              textTransform: l.id === 'contact' ? 'none' : 'uppercase',
               color: 'var(--fg)',
               transition: 'color 300ms var(--e-brand)',
             }}
@@ -80,7 +81,8 @@ export default function Nav() {
             <a key={l.id} href={`/${l.id}`} onClick={() => setOpen(false)} style={{
               display: 'flex', alignItems: 'center', minHeight: 56,
               fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600,
-              letterSpacing: '0.1em', color: 'var(--fg)', textTransform: 'uppercase',
+              letterSpacing: l.id === 'contact' ? '0.02em' : '0.1em', color: 'var(--fg)',
+              textTransform: l.id === 'contact' ? 'none' : 'uppercase',
               borderBottom: '1px solid var(--border)',
             }}>{t(l.key)}</a>
           ))}

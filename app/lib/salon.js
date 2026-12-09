@@ -10,8 +10,7 @@ export const SALON = {
   district: 'Ludwigsvorstadt-Isarvorstadt',
   phone: '089 800 39 037',
   phoneHref: 'tel:+498980039037',
-  // TODO [OPEN]: placeholder – replace with the salon's real address once the owner confirms it
-  // (same address as the booking-email sender, see owner questionnaire point 6).
+  // Owner answer 6.1: also the sender of booking emails (mailbox still to be created).
   email: 'info@isar-friseur.de',
   instagram: 'https://www.instagram.com/isar_friseur',
   mapsLink: 'https://www.google.com/maps/search/?api=1&query=Isar+Friseur+Fraunhoferstra%C3%9Fe+14+80469+M%C3%BCnchen',
@@ -21,8 +20,11 @@ export const SALON = {
     'https://www.treatwell.de/en/place/isar-friseur/',
     'https://www.treatwell.de/ort/isar-friseur-ll/',
   ],
-  // TODO [OPEN]: Google Business Profile URL (brief 2.3 / 7.6)
-  googleProfile: null,
+  // Owner answer 3.1 (7 Dec 2026). A direct "write a review" link follows once
+  // the owner has access to the profile.
+  googleProfile: 'https://share.google/2ajuslUbQ0I51I8NF',
+  // Second salon next door, same hours (owner answer 9).
+  street2: 'Fraunhoferstraße 11a',
 };
 
 export const TIMEZONE = 'Europe/Berlin';
@@ -44,7 +46,7 @@ export const SOON_MINUTES = 120;
 
 // Update monthly (numbers as of Dec 2026).
 export const REVIEWS = {
-  google: { rating: 4.9, count: 230, url: null }, // TODO [OPEN]: Google reviews URL
+  google: { rating: 4.9, count: 230, url: 'https://share.google/2ajuslUbQ0I51I8NF' },
   treatwell: { rating: 4.9, count: 3072, url: 'https://www.treatwell.de/en/place/isar-friseur/reviews/' },
 };
 

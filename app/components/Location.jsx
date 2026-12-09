@@ -32,12 +32,19 @@ export default function Location() {
 
             <div style={{ marginTop: 36 }}>
               <div style={{ ...label, color: 'var(--ghg-copper)' }}>{t('loc.salon')}</div>
-              <div style={{ fontSize: 19, lineHeight: 1.6, whiteSpace: 'pre-line', color: 'var(--fg)' }}>
-                {t('loc.address')}
+              <div className="loc-addresses" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+                <div style={{ fontSize: 19, lineHeight: 1.6, whiteSpace: 'pre-line', color: 'var(--fg)' }}>
+                  {t('loc.address')}
+                </div>
+                <div style={{ fontSize: 19, lineHeight: 1.6, whiteSpace: 'pre-line', color: 'var(--fg)' }}>
+                  {t('loc.address2')}
+                </div>
               </div>
+              <div style={{ marginTop: 10, fontSize: 16, color: 'var(--fg-2)' }}>{t('loc.twoSalons')}</div>
               <div style={{ marginTop: 12, fontSize: 16, color: 'var(--fg-2)' }}>{t('loc.transit')}</div>
-              {t('loc.parking') && <div style={{ marginTop: 6, fontSize: 16, color: 'var(--fg-2)' }}>{t('loc.parking')}</div>}
-              {t('loc.access') && <div style={{ marginTop: 6, fontSize: 16, color: 'var(--fg-2)' }}>{t('loc.access')}</div>}
+              <div style={{ marginTop: 6, fontSize: 16, color: 'var(--fg-2)' }}>{t('loc.parking')}</div>
+              <div style={{ marginTop: 6, fontSize: 16, color: 'var(--fg-2)' }}>{t('loc.access')}</div>
+              <div style={{ marginTop: 6, fontSize: 16, color: 'var(--fg-2)' }}>{t('loc.extras')}</div>
             </div>
 
             <div style={block}>
