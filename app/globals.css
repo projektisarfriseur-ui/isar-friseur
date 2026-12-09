@@ -38,7 +38,7 @@
   --border:        rgba(255, 255, 255, 0.15);
   --hairline:      var(--ghg-mid);
   /* Silver form fields (owner request, Dec 2026) */
-  --input-bg:     linear-gradient(180deg, #d9dbde 0%, #c3c6ca 100%);
+  --input-bg:     #9a9ea3;
   --input-fg:     var(--ghg-ink);
   --input-border: var(--ghg-mid);
 
