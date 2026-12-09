@@ -44,6 +44,9 @@ export default function Footer() {
             <div style={{ display: 'grid', justifyItems: 'start', fontSize: 16 }}>
               <a href={SALON.phoneHref} style={tap}>{SALON.phone}</a>
               <a href={`mailto:${SALON.email}`} style={tap}>{SALON.email}</a>
+              <a href="/contact" className="btn-ghost" style={{ marginTop: 12, textTransform: 'none' }}>
+                {t('nav.contact')}
+              </a>
             </div>
           </div>
         </div>
