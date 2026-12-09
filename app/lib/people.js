@@ -7,7 +7,7 @@ export const PEOPLE = [
     slug: 'khalid',
     name: 'Khalid',
     role: { de: 'Inhaber', en: 'Owner' },
-    photo: null,
+    photo: '/team/khalid.webp',
     bio: {
       de: 'Khalid ist Spezialist für strukturierte Kurzhaarschnitte und detaillierte Bartkonturen. Er arbeitet konzentriert, präzise und mit großem Respekt vor jedem Millimeter. Was bei ihm besonders gut gelingt, sind klare Linien, scharfe Kanten und saubere Übergänge. Wer einen Look mit klarer Handschrift will, sitzt bei ihm richtig.',
       en: 'Khalid is a specialist in structured short cuts and detailed beard contours. He works focused, precise and with deep respect for every millimetre. What he does especially well are clean lines, sharp edges and seamless transitions. If you want a look with a clear signature, his chair is the place to sit.',
