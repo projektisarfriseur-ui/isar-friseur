@@ -95,7 +95,13 @@ export default function Nav() {
       {/* Plain <style> (not styled-jsx): it is in the server HTML, so phones never
           flash the desktop links before hydration. */}
       <style>{`
-        .nav-logo, .nav-book-compact { white-space: nowrap; }
+        .nav-logo, .nav-book-compact, .nav-links a { white-space: nowrap; }
+        /* Narrow desktops: all links in capitals no longer fit at 28px gaps. */
+        @media (max-width: 1120px) {
+          .nav-links { gap: 18px !important; }
+          .nav-links a { letter-spacing: 0.06em !important; }
+          .nav-links .btn { padding-left: 16px !important; padding-right: 16px !important; }
+        }
         @media (max-width: 900px) {
           header .container { gap: 10px !important; }
           .nav-logo { font-size: 24px !important; }
