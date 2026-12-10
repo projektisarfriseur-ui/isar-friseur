@@ -3,7 +3,14 @@ import { useLang } from '../lib/i18n';
 import OpenStatus from './OpenStatus';
 import ReviewBadge from './ReviewBadge';
 
-const PHOTOS = ['/hero/1.webp', '/hero/2.webp'];
+// Salon interiors (Fraunhoferstraße 11a), photos 01-07. The two product
+// close-ups (08, 09) stay on the salon page only.
+const PHOTOS = [1, 2, 3, 4, 5, 6, 7].map(n => `/location/salon-2/0${n}.webp`);
+
+// Crossfade timing: each photo holds PER seconds; the next one fades in on top
+// before the previous one fades out, so the dark background never shows through.
+const PER = 6, FADE = 1.2, CYCLE = PHOTOS.length * PER;
+const pct = (s) => `${((s / CYCLE) * 100).toFixed(2)}%`;
 
 // Hero = one screen, no scroll pinning (brief 2.1). Text is visible on first
 // paint; only the background photos crossfade, and not at all with reduced motion.
@@ -21,7 +28,10 @@ export default function Hero() {
     >
       <div className="hero-photos" aria-hidden="true">
         {PHOTOS.map((src, i) => (
-          <div key={src} className={`hero-photo hero-photo-${i}`} style={{ background: `url(${src}) center/cover no-repeat` }}/>
+          <div key={src} className="hero-photo" style={{
+            background: `url(${src}) center/cover no-repeat`,
+            animationDelay: `${i * PER - FADE}s`,
+          }}/>
         ))}
       </div>
 
@@ -82,15 +92,15 @@ export default function Hero() {
 
       <style>{`
         .hero-photos { position: absolute; inset: 0; }
-        .hero-photo { position: absolute; inset: 0; }
-        .hero-photo-1 { opacity: 0; animation: hero-xfade 16s ease-in-out infinite; }
+        .hero-photo { position: absolute; inset: 0; opacity: 0; animation: hero-xfade ${CYCLE}s linear infinite both; }
         @keyframes hero-xfade {
-          0%, 40% { opacity: 0; }
-          50%, 90% { opacity: 1; }
-          100% { opacity: 0; }
+          0% { opacity: 0; }
+          ${pct(FADE)}, ${pct(PER + FADE)} { opacity: 1; }
+          ${pct(PER + 2 * FADE)}, 100% { opacity: 0; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .hero-photo-1 { animation: none; opacity: 0; }
+          .hero-photo { animation: none; }
+          .hero-photo:first-child { opacity: 1; }
         }
         .hero-meta-div { width: 1px; height: 18px; background: rgba(255,255,255,0.3); }
         @media (max-width: 760px) {
