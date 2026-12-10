@@ -5,7 +5,8 @@ import ReviewBadge from './ReviewBadge';
 
 // Salon interiors (Fraunhoferstraße 11a), photos 01-07. The two product
 // close-ups (08, 09) stay on the salon page only.
-const PHOTOS = [1, 2, 3, 4, 5, 6, 7].map(n => `/location/salon-2/0${n}.webp`);
+// 03, 05, 06, 07 were AI-upscaled from 720px; all served at up to 2160px.
+const PHOTOS = [1, 2, 3, 4, 5, 6, 7].map(n => `/hero/salon-0${n}.webp`);
 
 // Crossfade timing: each photo holds PER seconds; the next one fades in on top
 // before the previous one fades out, so the dark background never shows through.
