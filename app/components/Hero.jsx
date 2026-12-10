@@ -39,11 +39,11 @@ export default function Hero() {
       {/* Directional fade: dark on the text side, the salon stays visible on the right */}
       <div className="hero-fade" style={{
         position: 'absolute', inset: 0, pointerEvents: 'none',
-        background: 'linear-gradient(90deg, rgba(15,13,12,0.94) 0%, rgba(15,13,12,0.84) 38%, rgba(15,13,12,0.38) 68%, rgba(15,13,12,0.15) 100%)',
+        background: 'linear-gradient(90deg, rgba(15,13,12,0.80) 0%, rgba(15,13,12,0.64) 38%, rgba(15,13,12,0.22) 68%, rgba(15,13,12,0.05) 100%)',
       }}/>
       <div style={{
         position: 'absolute', left: 0, right: 0, bottom: 0, height: '38%', pointerEvents: 'none',
-        background: 'linear-gradient(to top, rgba(15,13,12,0.85), transparent)',
+        background: 'linear-gradient(to top, rgba(15,13,12,0.6), transparent)',
       }}/>
 
       <div className="container hero-inner" style={{
@@ -112,7 +112,7 @@ export default function Hero() {
           .hero-eyebrow { font-size: 11px !important; letter-spacing: 0.08em !important; margin-bottom: 16px !important; }
           .hero-eyebrow > span { display: none; }
           .hero-meta { margin-top: 20px !important; gap: 6px 14px !important; }
-          .hero-fade { background: linear-gradient(to top, rgba(15,13,12,0.96) 0%, rgba(15,13,12,0.78) 50%, rgba(15,13,12,0.35) 100%) !important; }
+          .hero-fade { background: linear-gradient(to top, rgba(15,13,12,0.88) 0%, rgba(15,13,12,0.58) 50%, rgba(15,13,12,0.18) 100%) !important; }
           /* Both buttons side by side, so "Preisliste" is above the fold too */
           .hero-ctas { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px !important; margin-top: 24px !important; width: 100%; }
           .hero-ctas a { text-align: center; padding-left: 10px; padding-right: 10px; display: flex; align-items: center; justify-content: center; }
