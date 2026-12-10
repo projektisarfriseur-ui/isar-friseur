@@ -79,6 +79,18 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* Dark scrollbars everywhere (page, modals, lists) instead of the OS's white ones. */
+html {
+  color-scheme: dark;
+  scrollbar-color: rgba(255,255,255,0.22) transparent;
+}
+* { scrollbar-color: rgba(255,255,255,0.22) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--ghg-copper); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+
 html, body {
   background: var(--bg);
   color: var(--fg);

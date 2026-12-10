@@ -106,3 +106,53 @@ export async function revokeStaff(owner, staffId) {
   await supa().auth.admin.updateUserById(staff.user_id, { ban_duration: '876000h' });
   return { ok: true };
 }
+
+// ------------------------------------------------------------------ new staff member
+const slugify = (name) => name.toLowerCase()
+  .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+  .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'team';
+
+const text = (v, max) => {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return s ? s.slice(0, max) : null;
+};
+
+// Owner adds a stylist: performs every active service and works the salon's
+// opening hours until set otherwise, so they can be booked straight away.
+export async function createStaff(owner, input) {
+  const name = text(input?.name, 60);
+  if (!name) throw new BookingError('invalid_input', 400, { field: 'name' });
+  const titleDe = text(input?.title_de, 60);
+  const titleEn = text(input?.title_en, 60) || titleDe;
+  const bioDe = text(input?.bio_de, 600);
+  const bioEn = text(input?.bio_en, 600) || bioDe;
+  const bookable = input?.bookable !== false;
+
+  return withTransaction(async (db) => {
+    const base = slugify(name);
+    const { rows: taken } = await db.query(`select slug from booking.staff where slug = $1 or slug like $1 || '-%'`, [base]);
+    const used = new Set(taken.map(r => r.slug));
+    let slug = base;
+    for (let n = 2; used.has(slug); n++) slug = `${base}-${n}`;
+
+    const { rows: [st] } = await db.query(`
+      insert into booking.staff (slug, display_name, title_de, title_en, bio_de, bio_en, bookable, sort_order)
+      values ($1, $2, $3, $4, $5, $6, $7,
+              (select coalesce(max(sort_order), 0) + 1 from booking.staff where archived_at is null))
+      returning id, slug, display_name, title_de, title_en, bio_de, bio_en, bookable`,
+      [slug, name, titleDe, titleEn, bioDe, bioEn, bookable]);
+
+    await db.query(`
+      insert into booking.staff_services (staff_id, service_id)
+      select $1, id from booking.services where archived_at is null
+      on conflict do nothing`, [st.id]);
+    await db.query(`
+      insert into booking.working_rules (staff_id, weekday, start_local, end_local, valid_from, valid_to)
+      select $1, weekday, start_local, end_local, valid_from, valid_to
+        from booking.working_rules where staff_id is null`, [st.id]);
+
+    await audit(db, owner.userId, 'staff.created', st.id, name);
+    return { id: Number(st.id), slug: st.slug, name: st.display_name, title_de: st.title_de, title_en: st.title_en, bio_de: st.bio_de, bio_en: st.bio_en, bookable: st.bookable };
+  });
+}
