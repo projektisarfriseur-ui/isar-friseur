@@ -16,9 +16,10 @@ export const SALON = {
   mapsLink: 'https://www.google.com/maps/search/?api=1&query=Isar+Friseur+Fraunhoferstra%C3%9Fe+14+80469+M%C3%BCnchen',
   mapsEmbed: 'https://www.google.com/maps?q=Fraunhoferstra%C3%9Fe+14,+80469+M%C3%BCnchen&z=15&output=embed',
   geo: { lat: 48.1305995, lng: 11.5727882 },
+  // The second Treatwell listing (isar-friseur-ll) is being closed; salon 11a
+  // has its own page at /location/11a.
   treatwell: [
     'https://www.treatwell.de/en/place/isar-friseur/',
-    'https://www.treatwell.de/ort/isar-friseur-ll/',
   ],
   // Owner answer 3.1 (7 Dec 2026). A direct "write a review" link follows once
   // the owner has access to the profile.
