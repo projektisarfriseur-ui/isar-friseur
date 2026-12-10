@@ -25,7 +25,13 @@ export const SALON = {
   googleProfile: 'https://share.google/2ajuslUbQ0I51I8NF',
   // Second salon next door, same hours (owner answer 9).
   street2: 'Fraunhoferstraße 11a',
+  // Second salon: its own Google profile (null hides the button until the owner sends it).
+  googleProfile2: null,
+  mapsLink2: 'https://www.google.com/maps/search/?api=1&query=Fraunhoferstra%C3%9Fe+11a+80469+M%C3%BCnchen',
 };
+
+// Photos of the second salon (public/location/salon-2/). Empty hides the gallery.
+export const SALON2_PHOTOS = [];
 
 export const TIMEZONE = 'Europe/Berlin';
 

@@ -38,6 +38,11 @@ export default function Location() {
                 </div>
                 <div style={{ fontSize: 19, lineHeight: 1.6, whiteSpace: 'pre-line', color: 'var(--fg)' }}>
                   {t('loc.address2')}
+                  <div>
+                    <a href="/location/11a" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 15, textDecoration: 'underline', textUnderlineOffset: 4, color: 'var(--ghg-copper)' }}>
+                      {t('loc.to2')} →
+                    </a>
+                  </div>
                 </div>
               </div>
               <div style={{ marginTop: 10, fontSize: 16, color: 'var(--fg-2)' }}>{t('loc.twoSalons')}</div>
