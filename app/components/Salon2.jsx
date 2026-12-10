@@ -46,7 +46,7 @@ export default function Salon2() {
                   src={src}
                   alt={`Isar Friseur, Fraunhoferstraße 11a – ${i + 1}`}
                   loading="lazy"
-                  style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', display: 'block' }}
+                  style={{ width: '100%', aspectRatio: '3 / 2', objectFit: 'cover', display: 'block' }}
                 />
               ))}
             </div>
@@ -58,7 +58,10 @@ export default function Salon2() {
         </div>
       </div>
       <style>{`
-        @media (max-width: 900px) { .salon2-grid { grid-template-columns: 1fr 1fr !important; } }
+        @media (max-width: 900px) {
+          .salon2-grid { grid-template-columns: 1fr 1fr !important; }
+          .salon2-grid > img:first-child { grid-column: 1 / -1; }
+        }
       `}</style>
     </section>
   );

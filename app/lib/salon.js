@@ -30,8 +30,9 @@ export const SALON = {
   mapsLink2: 'https://www.google.com/maps/search/?api=1&query=Fraunhoferstra%C3%9Fe+11a+80469+M%C3%BCnchen',
 };
 
-// Photos of the second salon (public/location/salon-2/). Empty hides the gallery.
-export const SALON2_PHOTOS = [];
+// Photos of the second salon (public/location/salon-2/, from its Treatwell page).
+// Empty hides the gallery.
+export const SALON2_PHOTOS = Array.from({ length: 9 }, (_, i) => `/location/salon-2/${String(i + 1).padStart(2, '0')}.webp`);
 
 export const TIMEZONE = 'Europe/Berlin';
 
