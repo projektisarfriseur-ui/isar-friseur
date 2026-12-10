@@ -40,13 +40,14 @@ export default function Footer() {
             </p>
           </div>
           <div>
-            {/* The button takes the place of the column heading. */}
-            <a href="/contact" className="btn-ghost" style={{ textTransform: 'none', marginTop: -14, marginBottom: 10 }}>
-              {t('nav.contact')}
-            </a>
-            <div style={{ display: 'grid', justifyItems: 'start', fontSize: 16 }}>
+            {/* No heading: phone, email and the Kontakt button, stacked; the
+                first line sits level with the other columns' headings. */}
+            <div style={{ display: 'grid', justifyItems: 'start', fontSize: 16, marginTop: -14 }}>
               <a href={SALON.phoneHref} style={tap}>{SALON.phone}</a>
               <a href={`mailto:${SALON.email}`} style={tap}>{SALON.email}</a>
+              <a href="/contact" className="btn-ghost" style={{ textTransform: 'none', marginTop: 12 }}>
+                {t('nav.contact')}
+              </a>
             </div>
           </div>
         </div>
