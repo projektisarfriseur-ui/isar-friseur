@@ -27,6 +27,7 @@ export default function Footer() {
             <div style={heading}>{t('foot.salon')}</div>
             <p style={text}>
               {SALON.street}<br/>
+              <a href="/location/11a" style={{ textDecoration: 'underline', textUnderlineOffset: 4 }}>{SALON.street2}</a><br/>
               {SALON.zip} {SALON.city[lang] || SALON.city.de}
             </p>
             <p style={{ ...text, marginTop: 8 }}>{t('foot.payment')}</p>
@@ -39,11 +40,14 @@ export default function Footer() {
             </p>
           </div>
           <div>
-            <div style={heading}>{t('foot.contact')}</div>
-            <div style={{ display: 'grid', justifyItems: 'start', fontSize: 16 }}>
+            {/* No heading: phone, email and the Kontakt button, stacked; the
+                first line sits level with the other columns' headings. */}
+            <div style={{ display: 'grid', justifyItems: 'start', fontSize: 16, marginTop: -14 }}>
               <a href={SALON.phoneHref} style={tap}>{SALON.phone}</a>
-              <a href="/contact" style={tap}>{t('nav.contact')}</a>
-              <a href="/booking" style={tap}>{t('cta.book')}</a>
+              <a href={`mailto:${SALON.email}`} style={tap}>{SALON.email}</a>
+              <a href="/contact" className="btn-ghost" style={{ textTransform: 'none', marginTop: 12 }}>
+                {t('nav.contact')}
+              </a>
             </div>
           </div>
         </div>

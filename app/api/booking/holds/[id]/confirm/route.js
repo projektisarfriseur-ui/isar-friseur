@@ -12,7 +12,7 @@ export async function POST(req, { params }) {
     const sessionDigest = await guestSession();
     if (!sessionDigest) throw new BookingError('hold_not_found', 404);
     const body = await req.json().catch(() => ({}));
-    if (!body.consent) throw new BookingError('privacy_ack_required', 422);
+    // No consent checkbox (owner, 7 Dec 2026): the form shows a privacy note with a link instead.
     const result = await confirmHold({
       holdId: id,
       sessionDigest,

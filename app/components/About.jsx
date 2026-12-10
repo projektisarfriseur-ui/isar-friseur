@@ -11,7 +11,7 @@ export default function About() {
         {/* Image height follows the viewport, so photo + full text fit on one screen */}
         <div className="about-photo" style={{ position: 'relative', overflow: 'hidden' }}>
           <Image
-            src="/team/about-team-4.webp"
+            src="/team/about-team-6.webp"
             alt="Isar Friseur Team im Salon"
             fill
             sizes="(max-width: 900px) 100vw, 50vw"

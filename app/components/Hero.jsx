@@ -3,7 +3,13 @@ import { useLang } from '../lib/i18n';
 import OpenStatus from './OpenStatus';
 import ReviewBadge from './ReviewBadge';
 
-const PHOTOS = ['/hero/1.webp', '/hero/2.webp'];
+// Salon interiors (Fraunhoferstraße 11a), edited photos from the owner.
+const PHOTOS = [1, 2, 3, 4].map(n => `/hero/salon-v2-${n}.webp`);
+
+// Crossfade timing: each photo holds PER seconds; the next one fades in on top
+// before the previous one fades out, so the dark background never shows through.
+const PER = 6, FADE = 1.2, CYCLE = PHOTOS.length * PER;
+const pct = (s) => `${((s / CYCLE) * 100).toFixed(2)}%`;
 
 // Hero = one screen, no scroll pinning (brief 2.1). Text is visible on first
 // paint; only the background photos crossfade, and not at all with reduced motion.
@@ -21,18 +27,21 @@ export default function Hero() {
     >
       <div className="hero-photos" aria-hidden="true">
         {PHOTOS.map((src, i) => (
-          <div key={src} className={`hero-photo hero-photo-${i}`} style={{ background: `url(${src}) center/cover no-repeat` }}/>
+          <div key={src} className="hero-photo" style={{
+            background: `url(${src}) center/cover no-repeat`,
+            animationDelay: `${i * PER - FADE}s`,
+          }}/>
         ))}
       </div>
 
       {/* Directional fade: dark on the text side, the salon stays visible on the right */}
       <div className="hero-fade" style={{
         position: 'absolute', inset: 0, pointerEvents: 'none',
-        background: 'linear-gradient(90deg, rgba(15,13,12,0.94) 0%, rgba(15,13,12,0.84) 38%, rgba(15,13,12,0.38) 68%, rgba(15,13,12,0.15) 100%)',
+        background: 'linear-gradient(90deg, rgba(15,13,12,0.80) 0%, rgba(15,13,12,0.64) 38%, rgba(15,13,12,0.22) 68%, rgba(15,13,12,0.05) 100%)',
       }}/>
       <div style={{
         position: 'absolute', left: 0, right: 0, bottom: 0, height: '38%', pointerEvents: 'none',
-        background: 'linear-gradient(to top, rgba(15,13,12,0.85), transparent)',
+        background: 'linear-gradient(to top, rgba(15,13,12,0.6), transparent)',
       }}/>
 
       <div className="container hero-inner" style={{
@@ -62,18 +71,16 @@ export default function Hero() {
             {t('hero.title1')}<br/>
             <em style={{ fontStyle: 'italic', fontWeight: 400, color: 'rgba(255,255,255,0.9)' }}>{t('hero.title2')}</em>
           </h1>
-          <div className="hero-address" style={{
-            marginTop: 24,
-            fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 16,
-            color: 'rgba(255,255,255,0.85)',
-          }}>{t('hero.address')}</div>
-
-          <div style={{ marginTop: 18, display: 'grid', gap: 10, justifyItems: 'start' }}>
+          {/* One quiet meta row: status + review proof. Address lives in Location + footer. */}
+          <div className="hero-meta" style={{
+            marginTop: 26, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 18px',
+          }}>
             <OpenStatus/>
-            <ReviewBadge/>
+            <span className="hero-meta-div" aria-hidden="true"/>
+            <ReviewBadge compact/>
           </div>
 
-          <div className="hero-ctas" style={{ marginTop: 30, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          <div className="hero-ctas" style={{ marginTop: 34, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
             <a href="/booking" className="btn">{t('hero.bookBtn')}</a>
             <a href="#services" className="btn-ghost">{t('hero.pricesBtn')}</a>
           </div>
@@ -84,23 +91,29 @@ export default function Hero() {
 
       <style>{`
         .hero-photos { position: absolute; inset: 0; }
-        .hero-photo { position: absolute; inset: 0; }
-        .hero-photo-1 { opacity: 0; animation: hero-xfade 16s ease-in-out infinite; }
+        .hero-photo { position: absolute; inset: 0; opacity: 0; animation: hero-xfade ${CYCLE}s linear infinite both; }
         @keyframes hero-xfade {
-          0%, 40% { opacity: 0; }
-          50%, 90% { opacity: 1; }
-          100% { opacity: 0; }
+          0% { opacity: 0; }
+          ${pct(FADE)}, ${pct(PER + FADE)} { opacity: 1; }
+          ${pct(PER + 2 * FADE)}, 100% { opacity: 0; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .hero-photo-1 { animation: none; opacity: 0; }
+          .hero-photo { animation: none; }
+          .hero-photo:first-child { opacity: 1; }
         }
+        .hero-meta-div { width: 1px; height: 18px; background: rgba(255,255,255,0.3); }
         @media (max-width: 760px) {
-          .hero { min-height: 640px !important; }
-          .hero-inner { align-items: flex-end !important; padding-bottom: 48px !important; }
+          .hero-meta-div { display: none; }
+          .hero { height: calc(100svh - 64px) !important; max-height: calc(100svh - 64px) !important; min-height: 560px !important; }
+          .hero-inner { align-items: flex-end !important; padding-bottom: 36px !important; }
+          .hero-content { padding-top: 0 !important; }
+          .hero-eyebrow { font-size: 11px !important; letter-spacing: 0.08em !important; margin-bottom: 16px !important; }
           .hero-eyebrow > span { display: none; }
-          .hero-fade { background: linear-gradient(to top, rgba(15,13,12,0.96) 0%, rgba(15,13,12,0.78) 50%, rgba(15,13,12,0.35) 100%) !important; }
-          .hero-ctas { display: grid !important; grid-template-columns: 1fr; width: 100%; max-width: 360px; }
-          .hero-ctas a { text-align: center; }
+          .hero-meta { margin-top: 20px !important; gap: 6px 14px !important; }
+          .hero-fade { background: linear-gradient(to top, rgba(15,13,12,0.88) 0%, rgba(15,13,12,0.58) 50%, rgba(15,13,12,0.18) 100%) !important; }
+          /* Both buttons side by side, so "Preisliste" is above the fold too */
+          .hero-ctas { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px !important; margin-top: 24px !important; width: 100%; }
+          .hero-ctas a { text-align: center; padding-left: 10px; padding-right: 10px; display: flex; align-items: center; justify-content: center; }
         }
       `}</style>
     </section>

@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAdminT, LangToggle } from './i18n';
 
-export default function AdminShell({ me, children, wide = false, viewAs = null, onExitViewAs }) {
+// headerAction: optional extra control shown right after the logout button.
+export default function AdminShell({ me, children, wide = false, viewAs = null, onExitViewAs, headerAction = null }) {
   const router = useRouter();
   const path = usePathname();
   const { t } = useAdminT();
@@ -18,6 +19,8 @@ export default function AdminShell({ me, children, wide = false, viewAs = null, 
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // Wide pages (calendar): header and content share the same full-width edges.
+  const fullWidth = wide ? { maxWidth: 'none', paddingLeft: 24, paddingRight: 24 } : {};
   const tabs = [
     { href: '/admin', label: me?.user?.isAdmin ? t('shell.calendar') : t('shell.myCalendar') },
     ...(me?.user?.isOwner ? [{ href: '/admin/team', label: t('shell.team') }] : []),
@@ -55,7 +58,7 @@ export default function AdminShell({ me, children, wide = false, viewAs = null, 
             </div>
           </div>
         )}
-        <div className="container" style={{ display: 'flex', alignItems: 'center', gap: 20, paddingTop: 14, paddingBottom: 14, flexWrap: 'wrap' }}>
+        <div className="container" style={{ display: 'flex', alignItems: 'center', gap: 20, paddingTop: 14, paddingBottom: 14, flexWrap: 'wrap', ...fullWidth }}>
           <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, letterSpacing: '0.12em' }}>
             ISAR FRISEUR <span style={{ color: 'var(--ghg-copper)' }}>TEAM</span>
           </div>
@@ -79,10 +82,11 @@ export default function AdminShell({ me, children, wide = false, viewAs = null, 
               background: 'transparent', border: '1px solid rgba(255,255,255,0.3)', color: 'var(--ghg-paper)',
               padding: '10px 14px', minHeight: 44, fontSize: 11, fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase', cursor: 'pointer',
             }}>{t('shell.logout')}</button>
+            {headerAction}
           </nav>
         </div>
       </header>
-      <main className="container" style={{ paddingTop: 32, paddingBottom: 80, ...(wide ? { maxWidth: 'none', paddingLeft: 24, paddingRight: 24 } : {}) }}>{children}</main>
+      <main className="container" style={{ paddingTop: 32, paddingBottom: 80, ...fullWidth }}>{children}</main>
     </div>
   );
 }

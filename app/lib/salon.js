@@ -10,17 +10,30 @@ export const SALON = {
   district: 'Ludwigsvorstadt-Isarvorstadt',
   phone: '089 800 39 037',
   phoneHref: 'tel:+498980039037',
+  // Owner answer 6.1: also the sender of booking emails (mailbox still to be created).
+  email: 'info@isar-friseur.de',
   instagram: 'https://www.instagram.com/isar_friseur',
   mapsLink: 'https://www.google.com/maps/search/?api=1&query=Isar+Friseur+Fraunhoferstra%C3%9Fe+14+80469+M%C3%BCnchen',
   mapsEmbed: 'https://www.google.com/maps?q=Fraunhoferstra%C3%9Fe+14,+80469+M%C3%BCnchen&z=15&output=embed',
   geo: { lat: 48.1305995, lng: 11.5727882 },
+  // The second Treatwell listing (isar-friseur-ll) is being closed; salon 11a
+  // has its own page at /location/11a.
   treatwell: [
     'https://www.treatwell.de/en/place/isar-friseur/',
-    'https://www.treatwell.de/ort/isar-friseur-ll/',
   ],
-  // TODO [OPEN]: Google Business Profile URL (brief 2.3 / 7.6)
-  googleProfile: null,
+  // Owner answer 3.1 (7 Dec 2026). A direct "write a review" link follows once
+  // the owner has access to the profile.
+  googleProfile: 'https://share.google/2ajuslUbQ0I51I8NF',
+  // Second salon next door, same hours (owner answer 9).
+  street2: 'Fraunhoferstraße 11a',
+  // Second salon: its own Google profile (null hides the button until the owner sends it).
+  googleProfile2: null,
+  mapsLink2: 'https://www.google.com/maps/search/?api=1&query=Fraunhoferstra%C3%9Fe+11a+80469+M%C3%BCnchen',
 };
+
+// Photos of the second salon (public/location/salon-2/, from its Treatwell page).
+// Empty hides the gallery.
+export const SALON2_PHOTOS = Array.from({ length: 9 }, (_, i) => `/location/salon-2/${String(i + 1).padStart(2, '0')}.webp`);
 
 export const TIMEZONE = 'Europe/Berlin';
 
@@ -41,7 +54,7 @@ export const SOON_MINUTES = 120;
 
 // Update monthly (numbers as of Dec 2026).
 export const REVIEWS = {
-  google: { rating: 4.9, count: 230, url: null }, // TODO [OPEN]: Google reviews URL
+  google: { rating: 4.9, count: 230, url: 'https://share.google/2ajuslUbQ0I51I8NF' },
   treatwell: { rating: 4.9, count: 3072, url: 'https://www.treatwell.de/en/place/isar-friseur/reviews/' },
 };
 

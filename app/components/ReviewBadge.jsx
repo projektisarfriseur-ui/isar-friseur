@@ -2,8 +2,16 @@
 import { useLang } from '../lib/i18n';
 import { REVIEWS, formatRating, formatCount } from '../lib/salon';
 
-function Part({ href, rating, count, label, lang, newTab, mark }) {
-  const body = (
+function Part({ href, rating, count, label, source, lang, newTab, mark, compact }) {
+  // Compact (hero): "★ 4,9 Google" – the count stays available to screen readers.
+  const body = compact ? (
+    <>
+      <span className="rv-star" aria-hidden="true">★</span>
+      <strong>{formatRating(rating, lang)}</strong>
+      <span>{source}</span>
+      <span className="sr-only"> ({formatCount(count, lang)} {label})</span>
+    </>
+  ) : (
     <>
       {mark && <span className="rv-mark" aria-hidden="true">{mark}</span>}
       <span className="rv-star" aria-hidden="true">★</span>
@@ -22,15 +30,15 @@ function Part({ href, rating, count, label, lang, newTab, mark }) {
 }
 
 // Google first, then Treatwell (brief 2.3). Numbers live in salon.js → REVIEWS.
-export default function ReviewBadge() {
+export default function ReviewBadge({ compact = false }) {
   const { t, lang } = useLang();
   return (
-    <div className="rv-badge">
+    <div className={`rv-badge${compact ? ' rv-compact' : ''}`}>
       <Part href={REVIEWS.google.url} rating={REVIEWS.google.rating} count={REVIEWS.google.count}
-        label={t('reviews.google')} lang={lang} newTab={t('reviews.newTab')} mark="G"/>
+        label={t('reviews.google')} source="Google" lang={lang} newTab={t('reviews.newTab')} mark="G" compact={compact}/>
       <span className="rv-divider" aria-hidden="true"/>
       <Part href={REVIEWS.treatwell.url} rating={REVIEWS.treatwell.rating} count={REVIEWS.treatwell.count}
-        label={t('reviews.treatwell')} lang={lang} newTab={t('reviews.newTab')}/>
+        label={t('reviews.treatwell')} source="Treatwell" lang={lang} newTab={t('reviews.newTab')} compact={compact}/>
       <style>{`
         .rv-badge {
           display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 16px;
@@ -44,9 +52,10 @@ export default function ReviewBadge() {
         .rv-star { color: #E8B53C; }
         .rv-sep { color: var(--fg-2); }
         .rv-divider { width: 1px; height: 18px; background: rgba(255,255,255,0.3); }
+        .rv-compact { gap: 6px 12px; flex-wrap: nowrap; }
         @media (max-width: 520px) {
-          .rv-badge { flex-direction: column; align-items: flex-start; gap: 2px; }
-          .rv-divider { display: none; }
+          .rv-badge:not(.rv-compact) { flex-direction: column; align-items: flex-start; gap: 2px; }
+          .rv-badge:not(.rv-compact) .rv-divider { display: none; }
         }
         .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
       `}</style>

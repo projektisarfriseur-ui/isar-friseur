@@ -15,7 +15,7 @@ const GROUP_LABELS = {
 
 // Left the team (brief 2.7) or hidden on the website until a photo exists.
 // Removing them from booking.staff happens in migration 0007.
-const HIDDEN_STAFF = new Set(['haji', 'sascha', ...PEOPLE.filter(p => p.hidden).map(p => p.slug)]);
+const HIDDEN_STAFF = new Set(['haji', 'sascha', 'dezho', ...PEOPLE.filter(p => p.hidden).map(p => p.slug)]);
 
 const ROUTE_URL = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${SALON.street}, ${SALON.zip} München`)}`;
 
@@ -123,7 +123,7 @@ export default function Wizard() {
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [monthDays, setMonthDays] = useState(null);   // { 'YYYY-MM-DD': freeSlotCount }
   const [time, setTime] = useState('');
-  const [form, setForm] = useState({ first_name: '', last_name: '', phone: '', email: '', message: '', consent: false });
+  const [form, setForm] = useState({ first_name: '', last_name: '', phone: '', email: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(null);
   const [error, setError] = useState('');
@@ -314,7 +314,7 @@ export default function Wizard() {
     const body = JSON.stringify({
       first_name: form.first_name, last_name: form.last_name,
       phone: form.phone, email: form.email, message: form.message,
-      consent: form.consent, lang,
+      lang,
     });
     // Retry once on a dropped connection with the SAME key: the server returns
     // the original booking instead of creating a second one (UX-07).
@@ -366,7 +366,11 @@ export default function Wizard() {
         </p>
         <p style={{ color: 'var(--fg-2)', marginTop: 12, fontSize: 16 }}>
           {SALON.street}, {SALON.zip} {de ? 'München' : 'Munich'}
-          {/* TODO [OPEN] brief 3.6: cancellation policy – owner to confirm the wording/deadline. */}
+        </p>
+        <p style={{ color: 'var(--fg-2)', marginTop: 12, fontSize: 15 }}>
+          {de
+            ? 'Kostenlose Stornierung bis 24 Stunden vor dem Termin – am besten telefonisch unter 089 800 39 037 oder über den Link in der Bestätigungs-E-Mail.'
+            : 'Free cancellation up to 24 hours before your appointment – ideally by phone on 089 800 39 037, or via the link in your confirmation email.'}
         </p>
         <div style={{ marginTop: 28, display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
           <a className="btn" target="_blank" rel="noopener noreferrer" href={googleCalendarUrl({
@@ -588,16 +592,12 @@ export default function Wizard() {
                 <span className="field-label">{de ? 'Nachricht (optional)' : 'Message (optional)'}</span>
                 <textarea value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} style={{ minHeight: 110, resize: 'vertical' }}/>
               </label>
-              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 15, color: 'var(--fg-2)', lineHeight: 1.5 }}>
-                <input type="checkbox" checked={form.consent} onChange={e => setForm({ ...form, consent: e.target.checked })} required style={{ width: 'auto', marginTop: 4, flexShrink: 0 }}/>
-                <span>
-                  {de ? 'Mit dem Absenden bestätige ich, dass ich die ' : 'By submitting I confirm that I have read the '}
-                  <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--fg)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
-                    {de ? 'Datenschutzerklärung' : 'privacy policy'}
-                  </a>
-                  {de ? ' zur Kenntnis genommen habe.' : '.'}
-                </span>
-              </label>
+              <p style={{ fontSize: 15, color: 'var(--fg-2)', lineHeight: 1.5, margin: 0 }}>
+                {de ? 'Wie wir deine Daten verwenden, steht in unserer ' : 'How we use your data is explained in our '}
+                <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--fg)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                  {de ? 'Datenschutzerklärung' : 'privacy policy'}
+                </a>.
+              </p>
               {error && <div role="alert" style={{ color: '#ff8c66', fontSize: 15 }}>{error}</div>}
             </div>
 
@@ -626,7 +626,9 @@ export default function Wizard() {
                 <div style={{ color: 'var(--ghg-copper)', fontWeight: 600 }}>{priceLabel}</div>
                 <div>{de ? 'Bezahlung vor Ort mit Karte oder bar.' : 'Pay at the salon by card or cash.'}</div>
                 <div>{de ? 'Du erhältst eine Bestätigung per E-Mail.' : 'You will get a confirmation by email.'}</div>
-                {/* TODO [OPEN] brief 3.6: cancellation policy line – waiting for the owner's wording. */}
+                <div>{de
+                  ? 'Kostenlose Stornierung bis 24 Stunden vor dem Termin – am besten telefonisch unter 089 800 39 037 oder über den Link in der Bestätigungs-E-Mail.'
+                  : 'Free cancellation up to 24 hours before your appointment – ideally by phone on 089 800 39 037, or via the link in your confirmation email.'}</div>
                 {hold && (
                   <div className="tnum" role="timer" aria-live="off" style={{ marginTop: 6, fontSize: 14, color: holdLeftMs < 60000 ? '#ff8c66' : 'var(--fg-3)' }}>
                     {holdLeftMs > 0
@@ -639,7 +641,7 @@ export default function Wizard() {
           </div>
           <SummaryBar lang={lang} chosen={chosen} totalDur={totalDur} priceLabel={priceLabel}>
             <button type="button" className="btn-ghost" onClick={() => setStep(3)}>{de ? 'Zurück' : 'Back'}</button>
-            <button type="submit" className="btn" disabled={submitting || !form.first_name || !form.last_name || !form.email || !form.consent} aria-busy={submitting}>
+            <button type="submit" className="btn" disabled={submitting || !form.first_name || !form.last_name || !form.email} aria-busy={submitting}>
               {submitting ? <><Spinner/> {de ? 'Termin wird gebucht …' : 'Booking …'}</> : (de ? 'Termin buchen' : 'Book appointment')}
             </button>
           </SummaryBar>

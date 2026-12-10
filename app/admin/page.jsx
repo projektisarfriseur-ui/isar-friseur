@@ -11,6 +11,8 @@ import { useMe } from './useMe';
 import { useAdminT } from './i18n';
 import PaymentBox, { METHOD_ICON } from './PaymentBox';
 import HistoryPanel from './HistoryPanel';
+import NewBookingModal, { newBookingCss } from './NewBookingModal';
+import NewStaffModal from './NewStaffModal';
 
 const STATUS = {
   pending_approval: { color: '#f7b955' },
@@ -42,7 +44,8 @@ const euro = (minor, estimate, t, locale) => minor == null ? '-'
 const serviceName = (item, lang) => (lang === 'en' && item.name_en) || item.name_de;
 
 export default function AdminCalendarPage() {
-  const me = useMe();
+  const [meKey, setMeKey] = useState(0);
+  const me = useMe(meKey);
   const { t, lang } = useAdminT();
   const calRef = useRef(null);
   const [staffFilter, setStaffFilter] = useState('');
@@ -51,6 +54,10 @@ export default function AdminCalendarPage() {
   const [loading, setLoading] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const [histKey, setHistKey] = useState(0);
+  const [newBooking, setNewBooking] = useState(null);   // null | { date?, time?, staffId? }
+  const [newStaff, setNewStaff] = useState(false);
+  const [toast, setToast] = useState('');
+  useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 5000); return () => clearTimeout(id); }, [toast]);
   // ?as=<staffId>: boss previews the panel exactly as that employee sees it.
   // Display only — the boss stays signed in as themselves (no password, no
   // session switch); the server still applies the boss's own permissions.
@@ -128,12 +135,34 @@ export default function AdminCalendarPage() {
   if (!me) return <AdminShell me={null}><p style={{ color: 'var(--fg-2)' }}>{t('common.loading')}</p></AdminShell>;
 
   const isBoss = view.user.isAdmin;
+  const canAddStaff = me.user.isOwner && !viewAs;
   const picked = isBoss && staffFilter ? me.staff.find(s => String(s.id) === staffFilter) : null;
+  // Click on an empty slot: new appointment at that time (boss only).
+  const onDateClick = (info) => {
+    if (!isBoss) return;
+    const d = info.date;
+    const pad = (n) => String(n).padStart(2, '0');
+    setNewBooking({
+      date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+      time: info.allDay ? '' : `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+      staffId: staffFilter || undefined,
+    });
+  };
   return (
-    <AdminShell me={me} wide viewAs={viewAs} onExitViewAs={() => openViewAs(null)}>
-      <style>{calendarCss}</style>
+    <AdminShell me={me} wide viewAs={viewAs} onExitViewAs={() => openViewAs(null)}
+      headerAction={isBoss ? (
+        <button type="button" className="cal-new" onClick={() => setNewBooking({ staffId: staffFilter || undefined })}>
+          <span aria-hidden="true">+</span> {t('new.btn')}
+        </button>
+      ) : null}>
+      <style>{calendarCss + newBookingCss}</style>
       <div className={`cal-layout${isBoss ? ' side-hist' : ''}`}>
       <aside className="cal-side">
+        {canAddStaff && (
+          <button type="button" className="cal-new" onClick={() => setNewStaff(true)}>
+            <span aria-hidden="true">+</span> {t('staffNew.add')}
+          </button>
+        )}
         {isBoss && (
           <StaffSelect staff={me.staff} value={staffFilter} onChange={setStaffFilter} colorOf={colorOf} t={t} />
         )}
@@ -163,6 +192,7 @@ export default function AdminCalendarPage() {
             : { left: 'timeGridDay,timeGridWeek,dayGridMonth', center: 'title', right: 'prev,next today' }}
           events={fetchEvents}
           eventClick={(info) => setSelectedId(info.event.id)}
+          dateClick={onDateClick}
           eventContent={(arg) => renderEvent(arg, isBoss, nameOf, t, lang)}
           height="auto"
           nowIndicator
@@ -194,6 +224,26 @@ export default function AdminCalendarPage() {
           onChanged={() => { refetch(); setHistKey(k => k + 1); }}
         />
       )}
+
+      {newBooking && (
+        <NewBookingModal
+          prefill={newBooking}
+          onClose={() => setNewBooking(null)}
+          onCreated={(res) => {
+            setNewBooking(null);
+            calRef.current?.getApi().gotoDate(res.start);
+            refetch(); setHistKey(k => k + 1);
+            setToast(t('new.done', { ref: res.reference }));
+          }}
+        />
+      )}
+      {newStaff && (
+        <NewStaffModal
+          onClose={() => setNewStaff(false)}
+          onCreated={(st) => { setNewStaff(false); setMeKey(k => k + 1); setToast(t('staffNew.done', { name: st.name })); }}
+        />
+      )}
+      {toast && <div role="status" className="cal-toast">{toast}</div>}
     </AdminShell>
   );
 }
@@ -380,7 +430,7 @@ function AppointmentModal({ id, me, nameOf, actorName, onClose, onChanged }) {
     setBusy(false);
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
-      setError(j.error === 'forbidden' ? 'Dafür fehlt dir die Berechtigung.' : 'Löschen fehlgeschlagen.');
+      setError(t(j.error === 'forbidden' ? 'del.err.forbidden' : 'del.err.failed'));
       return;
     }
     onChanged();
@@ -516,19 +566,19 @@ function AppointmentModal({ id, me, nameOf, actorName, onClose, onChanged }) {
 
               {me.user.isAdmin && (
                 <div className="cal-section">
-                  <div className="cal-label">Löschen</div>
+                  <div className="cal-label">{t('del.label')}</div>
                   {!confirmDelete ? (
                     <button className="cal-act danger" disabled={busy} onClick={() => setConfirmDelete(true)}>
-                      Termin & Kundendaten löschen
+                      {t('del.btn')}
                     </button>
                   ) : (
                     <div style={{ display: 'grid', gap: 10 }}>
                       <p style={{ margin: 0, fontSize: 13, fontWeight: 500, color: '#ff8c66' }}>
-                        Termin, Kundendaten, Notizen und E-Mail-Einträge werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden.
+                        {t('del.warn')}
                       </p>
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <button className="cal-act" disabled={busy} onClick={() => setConfirmDelete(false)}>Abbrechen</button>
-                        <button className="cal-delete" disabled={busy} onClick={deleteAppt}>Endgültig löschen</button>
+                        <button className="cal-act" disabled={busy} onClick={() => setConfirmDelete(false)}>{t('common.cancel')}</button>
+                        <button className="cal-delete" disabled={busy} onClick={deleteAppt}>{t('del.confirm')}</button>
                       </div>
                     </div>
                   )}
@@ -610,7 +660,9 @@ const calendarCss = `
   /* Left column stays put while the calendar scrolls. top = header + main padding,
      i.e. exactly where it already sits, so it never shifts when scrolling starts. */
   .cal-side { position: sticky; top: calc(var(--admin-head, 73px) + 32px); display: grid; gap: 14px; min-width: 0; align-content: start;
-    max-height: calc(100vh / 0.9 - var(--admin-head, 73px) - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+    max-height: calc(100vh / 0.9 - var(--admin-head, 73px) - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    /* The scrollbar sits in the middle of the 20px gap to the calendar, not on top of the buttons. */
+    margin-right: -15px; padding-right: 5px; scrollbar-gutter: stable; }
   /* Boss: customer history sits in the left column under the filters. */
   .cal-layout.side-hist { grid-template-columns: 280px minmax(0, 1fr); }
   .cal-side .hist { position: static; max-height: none; }
@@ -618,6 +670,13 @@ const calendarCss = `
   @media (hover: hover) and (pointer: fine) { .cal-viewas:hover { text-decoration: underline; } }
   .cal-viewas:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
   .cal-select { display: grid; gap: 6px; }
+  .cal-new { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--ghg-copper); color: #fff; font-family: var(--font-body); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: transform 120ms var(--e-brand), filter 150ms var(--e-brand); }
+  .cal-new span { font-size: 18px; line-height: 1; font-weight: 600; }
+  .cal-new:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) { .cal-new:hover { filter: brightness(1.1); } }
+  header .cal-new { width: auto; }
+  .cal-new:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
+  .cal-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 70; background: #1d1a18; border: 1px solid rgba(155,176,143,0.6); color: var(--ghg-paper); padding: 12px 18px; border-radius: 10px; font-size: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.5); animation: cal-fade 180ms var(--e-brand); }
   .cal-select-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-3); }
   .cal-select-trigger, .cal-select-opt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--ghg-paper); cursor: pointer; text-align: left; }
   .cal-select-trigger { border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.03); transition: border-color 150ms var(--e-brand); }
@@ -639,7 +698,7 @@ const calendarCss = `
   @media (max-width: 760px) {
     .cal-layout { grid-template-columns: 1fr; gap: 16px; }
     .cal-layout.side-hist { grid-template-columns: 1fr; }
-    .cal-side { position: static; max-height: none; overflow: visible; }
+    .cal-side { position: static; max-height: none; overflow: visible; margin-right: 0; padding-right: 0; }
   }
   .cal-act:focus-visible, .cal-save:focus-visible, .cal-x:focus-visible { outline: 2px solid var(--ghg-copper); outline-offset: 2px; }
   .cal-loading { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-start; justify-content: center; padding-top: 4rem; background: rgba(2,2,2,0.4); color: var(--fg-2); font-size: 13px; gap: 10px; pointer-events: none; }
@@ -650,7 +709,7 @@ const calendarCss = `
   .cal-modal-bar { height: 3px; background: linear-gradient(90deg, var(--ghg-copper), var(--ghg-rust)); }
   @keyframes cal-fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes cal-pop { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .cal-modal-overlay, .cal-modal, .cal-spinner { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .cal-modal-overlay, .cal-modal, .cal-spinner, .cal-toast { animation: none; } .cal-new { transition: none; } }
   .cal-x { background: transparent; border: 0; color: var(--fg-2); font-size: 28px; line-height: 1; cursor: pointer; min-width: 44px; min-height: 44px; }
   .cal-rows { margin-top: 18px; display: grid; gap: 10px; }
   .cal-row { display: grid; grid-template-columns: 100px 1fr; gap: 12px; font-size: 14px; font-weight: 500; }

@@ -80,7 +80,8 @@ export default function Nav() {
             <a key={l.id} href={`/${l.id}`} onClick={() => setOpen(false)} style={{
               display: 'flex', alignItems: 'center', minHeight: 56,
               fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600,
-              letterSpacing: '0.1em', color: 'var(--fg)', textTransform: 'uppercase',
+              letterSpacing: '0.1em', color: 'var(--fg)',
+              textTransform: 'uppercase',
               borderBottom: '1px solid var(--border)',
             }}>{t(l.key)}</a>
           ))}
@@ -91,13 +92,26 @@ export default function Nav() {
           </div>
         </div>
       )}
-      <style jsx>{`
+      {/* Plain <style> (not styled-jsx): it is in the server HTML, so phones never
+          flash the desktop links before hydration. */}
+      <style>{`
+        .nav-logo, .nav-book-compact, .nav-links a { white-space: nowrap; }
+        /* Narrow desktops: all links in capitals no longer fit at 28px gaps. */
+        @media (max-width: 1120px) {
+          .nav-links { gap: 18px !important; }
+          .nav-links a { letter-spacing: 0.06em !important; }
+          .nav-links .btn { padding-left: 16px !important; padding-right: 16px !important; }
+        }
         @media (max-width: 900px) {
-          :global(header .container) { gap: 10px !important; }
-          :global(.nav-logo) { font-size: 24px !important; }
-          :global(.nav-links) { display: none !important; }
-          :global(.nav-burger) { display: inline-flex !important; }
-          :global(.nav-book-compact) { display: inline-flex !important; }
+          header .container { gap: 10px !important; }
+          .nav-logo { font-size: 24px !important; }
+          .nav-links { display: none !important; }
+          .nav-burger { display: inline-flex !important; }
+          .nav-book-compact { display: inline-flex !important; }
+        }
+        @media (max-width: 380px) {
+          .nav-logo { font-size: 22px !important; }
+          .nav-book-compact { padding: 10px 12px !important; letter-spacing: 0.06em !important; }
         }
       `}</style>
     </header>

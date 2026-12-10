@@ -14,7 +14,7 @@ const T = {
     alreadyConfirmed: 'Du hast schon bestätigt. Bis bald!',
     busy: 'Einen Moment …',
     error: 'Das hat nicht geklappt. Bitte ruf uns an: 089 800 39 037',
-    book: 'Neuen Termin buchen',
+    book: 'Termin buchen',
     date: 'Datum', time: 'Uhrzeit', service: 'Leistung', staff: 'Stylist:in',
   },
   en: {

@@ -14,7 +14,7 @@ const T = {
     call: 'Ruf uns bitte an: 089 800 39 037',
     gone: 'Dieser Termin ist bereits abgesagt.',
     started: 'Dieser Termin hat schon begonnen oder ist vorbei.',
-    book: 'Neuen Termin buchen',
+    book: 'Termin buchen',
   },
   en: {
     invalid: 'This link is invalid or has expired.',
